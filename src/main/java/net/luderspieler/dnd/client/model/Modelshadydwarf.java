@@ -12,7 +12,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.EntityModel;
 
-// Made with Blockbench 5.1.5
+// Made with Blockbench 5.2.2
 // Exported for Minecraft version 1.17 or later with Mojang mappings
 // Paste this class into your mod and generate all required imports
 public class Modelshadydwarf extends EntityModel<LivingEntityRenderState> {
@@ -57,7 +57,8 @@ public class Modelshadydwarf extends EntityModel<LivingEntityRenderState> {
 		PartDefinition RightArm = Waist.addOrReplaceChild("RightArm",
 				CubeListBuilder.create().texOffs(48, 57).addBox(-3.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(64, 15).addBox(-3.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.25F)),
 				PartPose.offsetAndRotation(-5.0F, -9.0F, 0.0F, -0.9312F, -0.3614F, -0.1572F));
-		PartDefinition LeftArm = Waist.addOrReplaceChild("LeftArm", CubeListBuilder.create().texOffs(64, 43).addBox(-1.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.25F)),
+		PartDefinition LeftArm = Waist.addOrReplaceChild("LeftArm",
+				CubeListBuilder.create().texOffs(64, 43).addBox(-1.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.25F)).texOffs(48, 57).addBox(-1.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(5.0F, -9.0F, 0.0F, -0.9312F, 0.3614F, 0.1572F));
 		PartDefinition RightLeg = partdefinition.addOrReplaceChild("RightLeg",
 				CubeListBuilder.create().texOffs(48, 41).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(0, 55).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.25F)),

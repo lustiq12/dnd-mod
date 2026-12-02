@@ -25,7 +25,7 @@
     "animations": [
       {
         "animation": {
-          "value": "CUSTOM:dwarvenSmithAnimation.idle"
+          "value": "CUSTOM:shadydwarfAnimation.idle"
         },
         "speed": 1.0,
         "walking": false,

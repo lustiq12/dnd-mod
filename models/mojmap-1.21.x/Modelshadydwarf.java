@@ -1,4 +1,4 @@
-// Made with Blockbench 5.1.5
+// Made with Blockbench 5.2.2
 // Exported for Minecraft version 1.17 or later with Mojang mappings
 // Paste this class into your mod and generate all required imports
 
@@ -57,8 +57,9 @@ public class Modelshadydwarf<T extends Entity> extends EntityModel<T> {
 				PartPose.offsetAndRotation(-5.0F, -9.0F, 0.0F, -0.9312F, -0.3614F, -0.1572F));
 
 		PartDefinition LeftArm = Waist.addOrReplaceChild("LeftArm",
-				CubeListBuilder.create().texOffs(64, 43).addBox(-1.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F,
-						new CubeDeformation(0.25F)),
+				CubeListBuilder.create().texOffs(64, 43)
+						.addBox(-1.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.25F)).texOffs(48, 57)
+						.addBox(-1.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F)),
 				PartPose.offsetAndRotation(5.0F, -9.0F, 0.0F, -0.9312F, 0.3614F, 0.1572F));
 
 		PartDefinition RightLeg = partdefinition.addOrReplaceChild("RightLeg",

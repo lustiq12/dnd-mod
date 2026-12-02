@@ -680,7 +680,7 @@ public final class NpcPresets {
                 new NpcTradeEntry(new int[]{0, 8, 0, 0, 0}, null, 0, null, "minecraft:bone", 2),
                 new NpcTradeEntry(new int[]{0, 15, 0, 0, 0}, null, 0, null, "minecraft:rotten_flesh", 5),
                 new NpcTradeEntry(new int[]{0, 25, 0, 0, 0}, null, 0, null, "minecraft:cobweb", 1),
-                new NpcTradeEntry(new int[]{0, 0, 0, 5, 0}, null, 0, null, "minecraft:golden_nugget", 4),
+                new NpcTradeEntry(new int[]{0, 0, 0, 5, 0}, null, 0, null, "minecraft:gold_nugget", 4),
 
                 // Player selling to NPC
                 new NpcTradeEntry(null, "minecraft:gold_nugget", 2, new int[]{0, 10, 0, 0, 0}, null, 0)

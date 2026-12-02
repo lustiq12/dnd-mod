@@ -9,7 +9,7 @@ import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.animation.AnimationDefinition;
 
 import net.luderspieler.dnd.entity.ShadyDwarfEntity;
-import net.luderspieler.dnd.client.model.animations.dwarvenSmithAnimation;
+import net.luderspieler.dnd.client.model.animations.shadydwarfAnimation;
 import net.luderspieler.dnd.client.model.Modelshadydwarf;
 
 import java.util.Map;
@@ -47,7 +47,7 @@ public class ShadyDwarfRenderer extends MobRenderer<ShadyDwarfEntity, LivingEnti
 
 		public AnimatedModel(ModelPart root) {
 			super(root);
-			this.keyframeAnimation0 = safeBake(dwarvenSmithAnimation.idle);
+			this.keyframeAnimation0 = safeBake(shadydwarfAnimation.idle);
 		}
 
 		private KeyframeAnimation safeBake(AnimationDefinition source) {
