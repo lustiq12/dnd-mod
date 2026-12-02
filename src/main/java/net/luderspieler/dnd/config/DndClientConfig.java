@@ -21,6 +21,7 @@ public class DndClientConfig {
     public static final ModConfigSpec.IntValue RESOURCE_OVERLAY_OFFSET_X;
     public static final ModConfigSpec.IntValue RESOURCE_OVERLAY_OFFSET_Y;
     public static final ModConfigSpec.DoubleValue RESOURCE_OVERLAY_SCALE;
+    public static final ModConfigSpec.IntValue QUICK_WHEEL_SIZE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -53,6 +54,16 @@ public class DndClientConfig {
                 .comment("Overall scale multiplier for the overlay.")
                 .translation("config.dnd.resource_overlay.scale")
                 .defineInRange("scale", 1.0, 0.5, 3.0);
+
+        builder.comment("Quick spell and quick ability wheels in the bottom right corner")
+                .push("quick_wheels");
+
+        QUICK_WHEEL_SIZE = builder
+                .comment("Height (diameter) of each quick wheel in pixels.")
+                .translation("config.dnd.quick_wheels.size")
+                .defineInRange("size", 40, 20, 128);
+
+        builder.pop();
 
         builder.pop();
 

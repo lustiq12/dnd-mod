@@ -11,6 +11,7 @@ import net.luderspieler.dnd.npc.network.ChooseNpcDialogOptionPacket;
 import net.luderspieler.dnd.npc.network.CloseNpcDialogPacket;
 import net.luderspieler.dnd.npc.network.EndNpcDialogPacket;
 import net.luderspieler.dnd.npc.network.OpenNpcDialogPacket;
+import net.luderspieler.dnd.quickwheel.QuickSlotAssignPacket;
 import net.luderspieler.dnd.rests.ApplyLongRestPacket;
 import net.luderspieler.dnd.rests.BeginRestPacket;
 import net.luderspieler.dnd.rests.OpenLongRestManagementPacket;
@@ -95,6 +96,11 @@ public class DndModNetworkRegistry {
                 CoinBagScrollPacket.TYPE,
                 CoinBagScrollPacket.CODEC,
                 CoinBagScrollPacket::handle);
+
+        reg.playToServer(
+                QuickSlotAssignPacket.TYPE,
+                QuickSlotAssignPacket.CODEC,
+                QuickSlotAssignPacket::handle);
 
         // ── Server → Client ───────────────────────────────────────────────────
         reg.playToClient(

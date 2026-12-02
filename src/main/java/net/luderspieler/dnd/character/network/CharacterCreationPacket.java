@@ -86,6 +86,8 @@ public record CharacterCreationPacket(
             vars.AbilityData = "";
             vars.GeneralData = "";
             vars.Proficiencys = "";
+            vars.QuickAbilities = "";
+            vars.QuickSpells = "";
 
             clearAllSpellLists(vars);
             resetSpellSlots(cls, (int)vars.PlayerLevel);

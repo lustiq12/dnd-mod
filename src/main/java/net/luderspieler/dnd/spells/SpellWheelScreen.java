@@ -5,6 +5,8 @@ import net.luderspieler.dnd.generalConfigs;
 import net.luderspieler.dnd.character.registrys.ClassRegistry;
 import net.luderspieler.dnd.character.definition.ClassDefinition;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.quickwheel.QuickSlotPopup;
+import net.luderspieler.dnd.quickwheel.QuickWheelData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -206,7 +208,13 @@ public class SpellWheelScreen extends Screen {
                     return true;
                 }
                 if (hoveredSpell >= 0 && hoveredSpell < currentSpells.size()) {
-                    castSpell(currentSpells.get(hoveredSpell), selectedLevel);
+                    String spellId = currentSpells.get(hoveredSpell);
+                    if (hasShiftDown()) {
+                        this.minecraft.setScreen(new QuickSlotPopup(this, QuickWheelData.RING_SPELL, spellId,
+                                selectedLevel, SpellChoices.getSelectedId(spellId)));
+                        return true;
+                    }
+                    castSpell(spellId, selectedLevel);
                     return true;
                 }
             }

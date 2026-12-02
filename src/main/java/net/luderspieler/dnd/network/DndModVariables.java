@@ -122,6 +122,8 @@ public class DndModVariables {
 		clone.WisdomBonus = original.WisdomBonus;
 		clone.CharismaBonus = original.CharismaBonus;
 		clone.GeneralData = original.GeneralData;
+		clone.QuickSpells = original.QuickSpells;
+		clone.QuickAbilities = original.QuickAbilities;
 		if (!event.isWasDeath()) {
 			clone.FinishedCharacterCreation = original.FinishedCharacterCreation;
 			clone.TargetingRange = original.TargetingRange;
@@ -335,6 +337,8 @@ public class DndModVariables {
 		public double WisdomBonus = 0;
 		public double CharismaBonus = 0;
 		public String GeneralData = "\"\"";
+		public String QuickSpells = "\"\"";
+		public String QuickAbilities = "\"\"";
 
 		@Override
 		public void serialize(ValueOutput output) {
@@ -390,6 +394,8 @@ public class DndModVariables {
 			output.putDouble("WisdomBonus", WisdomBonus);
 			output.putDouble("CharismaBonus", CharismaBonus);
 			output.putString("GeneralData", GeneralData);
+			output.putString("QuickSpells", QuickSpells);
+			output.putString("QuickAbilities", QuickAbilities);
 		}
 
 		@Override
@@ -446,6 +452,8 @@ public class DndModVariables {
 			WisdomBonus = input.getDoubleOr("WisdomBonus", 0);
 			CharismaBonus = input.getDoubleOr("CharismaBonus", 0);
 			GeneralData = input.getStringOr("GeneralData", "");
+			QuickSpells = input.getStringOr("QuickSpells", "");
+			QuickAbilities = input.getStringOr("QuickAbilities", "");
 		}
 
 		public void markSyncDirty() {

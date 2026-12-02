@@ -6,6 +6,8 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.management.AbilityDefinit
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.AbilityCategory;
 import net.luderspieler.dnd.generalConfigs;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.quickwheel.QuickSlotPopup;
+import net.luderspieler.dnd.quickwheel.QuickWheelData;
 import net.luderspieler.dnd.resources.ResourceManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -367,7 +369,9 @@ public class AbilityWheelScreen extends Screen {
             if      (chosen == Ability.FOCUS_POINTS) stage = Stage.FOCUS_SPEND;
             else if (chosen == Ability.FONT_OF_MAGIC) stage = Stage.SORCERY_SPEND;
             else if (chosen == Ability.METAMAGIC)     stage = Stage.METAMAGIC_SELECT;
-            else {
+            else if (hasShiftDown()) {
+                this.minecraft.setScreen(new QuickSlotPopup(this, QuickWheelData.RING_ABILITY, chosen.name(), 0, ""));
+            } else {
                 ActivateAbilityPacket.send(chosen);
                 this.onClose();
             }
@@ -385,6 +389,12 @@ public class AbilityWheelScreen extends Screen {
             SubAction action = actions.get(hoveredSubAction);
             Player    player = Minecraft.getInstance().player;
             if (player == null) return;
+
+            if (hasShiftDown()) {
+                this.minecraft.setScreen(new QuickSlotPopup(this, QuickWheelData.RING_ABILITY,
+                        targetAbility.name(), 0, action.actionKey()));
+                return;
+            }
 
             int current     = ResourceManager.getCurrent(player, action.pool());
             int playerLevel = (int) player.getData(DndModVariables.PLAYER_VARIABLES).PlayerLevel;

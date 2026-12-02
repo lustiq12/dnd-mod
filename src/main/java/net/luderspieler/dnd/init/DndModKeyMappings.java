@@ -74,6 +74,8 @@ public class DndModKeyMappings {
 			isDownOld = isDown;
 		}
 	};
+	public static final KeyMapping QUICK_SPELL = new KeyMapping("key.dnd.quick_spell", GLFW.GLFW_KEY_Y, "key.categories.gameplay");
+	public static final KeyMapping QUICK_ABILITY = new KeyMapping("key.dnd.quick_ability", GLFW.GLFW_KEY_X, "key.categories.gameplay");
 
 	@SubscribeEvent
 	public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
@@ -81,6 +83,8 @@ public class DndModKeyMappings {
 		event.register(CHARACTER_SHEET);
 		event.register(ABILITIES);
 		event.register(OPEN_DEBUG_GUI);
+		event.register(QUICK_SPELL);
+		event.register(QUICK_ABILITY);
 	}
 
 	@EventBusSubscriber(Dist.CLIENT)
