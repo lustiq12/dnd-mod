@@ -233,7 +233,7 @@ public class AbilityMethods_SelfTriggered {
         String usedKey = "RELENTLESS_RAGE_used_this_rage";
         if (AbilityDataUtils.getBool(vars, usedKey)) return false;
         event.setCanceled(true);
-        player.setHealth(1.0f);
+        player.setHealth(2.0f);
         AbilityDataUtils.set(vars, usedKey, true);
         vars.markSyncDirty();
         return true;
@@ -248,7 +248,7 @@ public class AbilityMethods_SelfTriggered {
         String usedFlag = "RelentlessEndurance_used";
         if (vars.Feats != null && vars.Feats.contains(usedFlag)) return;
         event.setCanceled(true);
-        player.setHealth(1.0f);
+        player.setHealth(2.0f);
         vars.Feats = (vars.Feats == null || vars.Feats.isBlank())
                 ? usedFlag : vars.Feats + "," + usedFlag;
         vars.markSyncDirty();

@@ -1,6 +1,7 @@
 package net.luderspieler.dnd.knockout;
 
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
+import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.character.AttributeHandler;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.network.DndModVariables;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -34,6 +36,25 @@ public final class KnockoutManager {
     private record Session(UUID target, long startTick, int requiredTicks, int wisdom) {}
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+
+    // Abilities that stay usable while unconscious (revive effects); empty until such abilities exist
+    private static final Set<Ability> USABLE_WHILE_KNOCKED = Set.of();
+
+    public static boolean canUseWhileKnocked(Ability ability) {
+        return USABLE_WHILE_KNOCKED.contains(ability);
+    }
+
+    public static boolean hasKnockedAbility(Player player) {
+        String raw = player.getData(DndModVariables.PLAYER_VARIABLES).Abilities;
+        if (raw == null || raw.isBlank()) return false;
+        for (String name : raw.split(",")) {
+            try {
+                if (canUseWhileKnocked(Ability.valueOf(name.trim()))) return true;
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return false;
+    }
 
     private KnockoutManager() {
     }

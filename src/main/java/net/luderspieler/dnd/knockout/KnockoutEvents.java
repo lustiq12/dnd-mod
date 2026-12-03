@@ -9,6 +9,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -19,6 +20,14 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public class KnockoutEvents {
 
     private static final float LETHAL_DAMAGE = 10000f;
+
+    // Mobs must not pick an unconscious player as target
+    @SubscribeEvent
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (event.getNewAboutToBeSetTarget() instanceof Player player && KnockoutManager.isKnocked(player)) {
+            event.setNewAboutToBeSetTarget(null);
+        }
+    }
 
     // LOW so death-preventing abilities (Relentless Rage/Endurance) get the first chance
     @SubscribeEvent(priority = EventPriority.LOW)

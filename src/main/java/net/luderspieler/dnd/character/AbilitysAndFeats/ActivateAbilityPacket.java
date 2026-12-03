@@ -1,6 +1,7 @@
 package net.luderspieler.dnd.character.AbilitysAndFeats;
 
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
+import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -70,6 +71,8 @@ public record ActivateAbilityPacket(String abilityName, String subAction)
             } catch (IllegalArgumentException e) {
                 return; // Unbekannte Ability – ignorieren
             }
+
+            if (KnockoutManager.isKnocked(player) && !KnockoutManager.canUseWhileKnocked(ability)) return;
 
             boolean triggered = AbilityMethods_PlayerTriggered.activate(
                     player, ability, pkt.subAction());

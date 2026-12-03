@@ -95,7 +95,9 @@ public class QuickWheelClient {
             CastSpellPacket.send(slot.id(), slot.grade(), slot.extra());
         } else {
             try {
-                ActivateAbilityPacket.send(Ability.valueOf(slot.id()), slot.extra());
+                Ability ability = Ability.valueOf(slot.id());
+                if (KnockoutManager.isKnocked(mc.player) && !KnockoutManager.canUseWhileKnocked(ability)) return;
+                ActivateAbilityPacket.send(ability, slot.extra());
             } catch (IllegalArgumentException ignored) {
             }
         }

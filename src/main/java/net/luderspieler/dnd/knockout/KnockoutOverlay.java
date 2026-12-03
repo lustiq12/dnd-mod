@@ -38,9 +38,9 @@ public class KnockoutOverlay {
         g.drawCenteredString(mc.font, "Bleeding out in " + time, cx, cy - 18, generalConfigs.TEXT_WHITE);
 
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        if (AbilityDataUtils.getInt(vars, "SELF_REVIVE_uses", 0) > 0) {
-            g.drawCenteredString(mc.font, Component.literal("Self Revive: open the Abilities wheel (")
-                    .append(DndModKeyMappings.ABILITIES.getTranslatedKeyMessage()).append(")"),
+        if (KnockoutManager.hasKnockedAbility(player)) {
+            g.drawCenteredString(mc.font, Component.literal("Open the Abilities wheel (")
+                            .append(DndModKeyMappings.ABILITIES.getTranslatedKeyMessage()).append(")"),
                     cx, cy - 4, generalConfigs.COLOR_ACCENT_GOLD);
         } else {
             g.drawCenteredString(mc.font, "Wait for someone to revive you", cx, cy - 4, generalConfigs.TEXT_GRAY);
