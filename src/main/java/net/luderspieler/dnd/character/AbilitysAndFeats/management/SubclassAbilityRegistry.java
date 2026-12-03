@@ -67,10 +67,17 @@ public class SubclassAbilityRegistry {
             put(3, List.of(Ability.SACRED_WEAPON, Ability.DIVINE_HEALTH));
         }});
 
+        SUBCLASS_ABILITIES.put("oath_ancients", new LinkedHashMap<>() {{
+            put(15, List.of(Ability.UNDYING_SENTINEL));
+        }});
+
         // oath_glory / oath_ancients / oath_vengeance → TODO
 
+        // ── WARLOCK ──────────────────────────────────────────────────────────
+        SUBCLASS_ABILITIES.put("celestial_patron", new LinkedHashMap<>() {{
+            put(14, List.of(Ability.SEARING_VENGEANCE));
+        }});
         // ── BARD / CLERIC / MONK / RANGER / ROGUE / WARLOCK / WIZARD ─────────
-        // → alle TODO (keine passenden Ability-Enum-Werte noch)
     }
 
     /**

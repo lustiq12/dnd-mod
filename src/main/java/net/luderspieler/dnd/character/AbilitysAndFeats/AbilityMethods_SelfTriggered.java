@@ -4,9 +4,11 @@ import net.luderspieler.dnd.gameplay.GeneralDamageHandling;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
+import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -216,42 +218,34 @@ public class AbilityMethods_SelfTriggered {
     public void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (KnockoutManager.isKnocked(player)) return;
+        // Void and /kill always kill
+        if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (handleRelentlessRage(player, event)) return;
         handleRelentlessEndurance(player, event);
     }
 
-    /**
-     * RELENTLESS_RAGE (Barbarian 11) — CON-Save: auf 1 HP fallen statt zu sterben
-     * während Rage aktiv ist.
-     * Vereinfacht: greift wenn RAGE_active = true.
-     */
+    /** RELENTLESS_RAGE (Barbarian 11) — survive at 1 HP while raging, 2 uses per long rest. */
     private boolean handleRelentlessRage(ServerPlayer player, LivingDeathEvent event) {
         if (!AbilityUtils.hasAbility(player, Ability.RELENTLESS_RAGE)) return false;
-        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        if (!AbilityDataUtils.getBool(vars, "RAGE_active")) return false;
-        // CON-Save (vereinfacht: immer erfolgreiche Rettung wenn nicht bereits benutzt)
-        String usedKey = "RELENTLESS_RAGE_used_this_rage";
-        if (AbilityDataUtils.getBool(vars, usedKey)) return false;
-        event.setCanceled(true);
-        player.setHealth(2.0f);
-        AbilityDataUtils.set(vars, usedKey, true);
-        vars.markSyncDirty();
-        return true;
+        if (!player.hasEffect(DndModMobEffects.RAGE)) return false;
+        return surviveWithOneHp(player, event, "RELENTLESS_RAGE_uses", 2);
     }
 
-    /**
-     * RELENTLESS_ENDURANCE (Orc) — Auf 1 HP fallen statt 0, 1× pro Long Rest.
-     */
+    /** RELENTLESS_ENDURANCE (Orc) — survive at 1 HP, 1 use per long rest. */
     private void handleRelentlessEndurance(ServerPlayer player, LivingDeathEvent event) {
         if (!AbilityUtils.hasAbility(player, Ability.RELENTLESS_ENDURANCE)) return;
+        surviveWithOneHp(player, event, "RELENTLESS_ENDURANCE_uses", 1);
+    }
+
+    private boolean surviveWithOneHp(ServerPlayer player, LivingDeathEvent event, String usesKey, int maxUses) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        String usedFlag = "RelentlessEndurance_used";
-        if (vars.Feats != null && vars.Feats.contains(usedFlag)) return;
+        int uses = AbilityDataUtils.getInt(vars, usesKey, maxUses);
+        if (uses <= 0) return false;
         event.setCanceled(true);
         player.setHealth(2.0f);
-        vars.Feats = (vars.Feats == null || vars.Feats.isBlank())
-                ? usedFlag : vars.Feats + "," + usedFlag;
+        AbilityDataUtils.set(vars, usesKey, uses - 1);
         vars.markSyncDirty();
+        return true;
     }
 
     // ══════════════════════════════════════════════════════════════════

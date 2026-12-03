@@ -454,6 +454,7 @@ public class AbilityWheelScreen extends Screen {
             try {
                 Ability a = Ability.valueOf(name.trim());
                 if (KnockoutManager.isKnocked(player) && !KnockoutManager.canUseWhileKnocked(a)) continue;
+                if (!KnockoutManager.isKnocked(player) && KnockoutManager.canUseWhileKnocked(a)) continue;
                 if (AbilityDefinitionRegistry.getCategory(a) == AbilityCategory.PLAYER_TRIGGERED)
                     list.add(a);
             } catch (IllegalArgumentException ignored) {}

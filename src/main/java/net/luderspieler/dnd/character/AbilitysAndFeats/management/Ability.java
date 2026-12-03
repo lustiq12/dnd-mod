@@ -129,6 +129,7 @@ public enum Ability {
     RADIANT_SMITE,
     RESTORING_TOUCH,
     SPELLCASTING_PALADIN,
+    UNDYING_SENTINEL,
 
     // --- RANGER ---
     DEFT_EXPLORER,
@@ -185,6 +186,7 @@ public enum Ability {
     MAGICAL_CUNNING,
     MYSTIC_ARCANUM,
     PACT_MAGIC,
+    SEARING_VENGEANCE,
 
     // --- WIZARD ---
     ARCANE_RECOVERY,

@@ -37,19 +37,22 @@ public final class KnockoutManager {
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 
-    // Abilities that stay usable while unconscious (revive effects); empty until such abilities exist
-    private static final Set<Ability> USABLE_WHILE_KNOCKED = Set.of();
-
     public static boolean canUseWhileKnocked(Ability ability) {
         return USABLE_WHILE_KNOCKED.contains(ability);
     }
 
+    // Abilities that stay usable while unconscious
+    private static final Set<Ability> USABLE_WHILE_KNOCKED = Set.of(
+            Ability.UNDYING_SENTINEL, Ability.SEARING_VENGEANCE);
+
     public static boolean hasKnockedAbility(Player player) {
-        String raw = player.getData(DndModVariables.PLAYER_VARIABLES).Abilities;
-        if (raw == null || raw.isBlank()) return false;
-        for (String name : raw.split(",")) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        if (vars.Abilities == null || vars.Abilities.isBlank()) return false;
+        for (String name : vars.Abilities.split(",")) {
             try {
-                if (canUseWhileKnocked(Ability.valueOf(name.trim()))) return true;
+                Ability ability = Ability.valueOf(name.trim());
+                if (canUseWhileKnocked(ability)
+                        && AbilityDataUtils.getInt(vars, ability.name() + "_uses", 1) > 0) return true;
             } catch (IllegalArgumentException ignored) {
             }
         }

@@ -66,7 +66,11 @@ public class AbilityResetRegistry {
             Ability.HILLS_TUMBLE,
             Ability.STONES_ENDURANCE,
             Ability.STORMS_THUNDER,
-            Ability.RELENTLESS_HUNTER
+            Ability.RELENTLESS_HUNTER,
+            Ability.RELENTLESS_ENDURANCE,
+            Ability.RELENTLESS_RAGE,
+            Ability.UNDYING_SENTINEL,
+            Ability.SEARING_VENGEANCE
     );
 
     // ── RESET METHODEN ─────────────────────────────────────────────────
@@ -240,6 +244,9 @@ public class AbilityResetRegistry {
                  HILLS_TUMBLE,
                  STONES_ENDURANCE,
                  STORMS_THUNDER      -> profB;
+
+            case RELENTLESS_ENDURANCE, UNDYING_SENTINEL, SEARING_VENGEANCE -> 1;
+            case RELENTLESS_RAGE -> 2;
 
             default -> -1; // keine Ladungs-Verwaltung
         };

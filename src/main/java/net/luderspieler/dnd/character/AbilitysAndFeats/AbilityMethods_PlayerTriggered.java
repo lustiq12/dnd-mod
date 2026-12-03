@@ -5,6 +5,7 @@ import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.init.DndModDamageTypes;
 import net.luderspieler.dnd.init.DndModMobEffects;
+import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.spells.AreaTargeting;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -22,6 +23,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Arrays;
@@ -119,6 +121,7 @@ public class AbilityMethods_PlayerTriggered {
             case FAITHFUL_STEED          -> activateFaithfulSteed(player);
             case ABJURE_FOES             -> activateAbjureFoes(player);
             case RESTORING_TOUCH         -> activateRestoringTouch(player);
+            case UNDYING_SENTINEL        -> activateUndyingSentinel(player);
 
             // ── RANGER ───────────────────────────────────────────────────
             case TIRELESS                -> activateTireless(player);
@@ -145,6 +148,7 @@ public class AbilityMethods_PlayerTriggered {
             case MAGICAL_CUNNING         -> activateMagicalCunning(player);
             case CONTACT_PATRON          -> activateContactPatron(player);
             case ELDRITCH_MASTER         -> activateEldritchMaster(player);
+            case SEARING_VENGEANCE       -> activateSearingVengeance(player);
             case MYSTIC_ARCANUM,
                  IMPROVED_MYSTIC_ARCANUM_ONE,
                  IMPROVED_MYSTIC_ARCANUM_TWO,
@@ -894,6 +898,15 @@ public class AbilityMethods_PlayerTriggered {
         return true;
     }
 
+    /** UNDYING_SENTINEL (Paladin, Oath of the Ancients 15) — wake up at 1 HP, once per long rest. */
+    private static boolean activateUndyingSentinel(ServerPlayer player) {
+        if (!KnockoutManager.isKnocked(player)) return false;
+        if (!hasUse(player, "UNDYING_SENTINEL_uses", 1)) return false;
+        consumeUse(player, "UNDYING_SENTINEL_uses", 1);
+        KnockoutManager.revive(player, 2.0f);
+        return true;
+    }
+
     // ══════════════════════════════════════════════════════════════════
     //  IMPLEMENTIERUNGEN — RANGER
     // ══════════════════════════════════════════════════════════════════
@@ -1213,6 +1226,32 @@ public class AbilityMethods_PlayerTriggered {
         if (!hasUse(player, "MEMORIZE_SPELLS_uses", maxUses)) return false;
         consumeUse(player, "MEMORIZE_SPELLS_uses", maxUses);
         // TODO: SpellPrepScreen öffnen (eingeschränkt auf aktuellen Grad)
+        return true;
+    }
+
+    /** SEARING_VENGEANCE (Warlock, Celestial Patron 14) — wake up at half HP, radiant burst blinds nearby enemies. */
+    private static boolean activateSearingVengeance(ServerPlayer player) {
+        if (!KnockoutManager.isKnocked(player)) return false;
+        if (!hasUse(player, "SEARING_VENGEANCE_uses", 1)) return false;
+        consumeUse(player, "SEARING_VENGEANCE_uses", 1);
+
+        KnockoutManager.revive(player, player.getMaxHealth() / 2f);
+
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        int chaMod = Math.floorDiv((int) vars.Charisma - 10, 2);
+        float damage = Math.max(0, 16 + chaMod) * 2.0F;
+
+        var targets = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(10),
+                e -> e instanceof Enemy && e.isAlive() && e.distanceToSqr(player) <= 100);
+        for (LivingEntity target : targets) {
+            target.hurt(player.damageSources().source(DndModDamageTypes.RADIANT, player), damage);
+            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 0, false, false));
+        }
+
+        if (player.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(),
+                    80, 2.0, 0.5, 2.0, 0.1);
+        }
         return true;
     }
 

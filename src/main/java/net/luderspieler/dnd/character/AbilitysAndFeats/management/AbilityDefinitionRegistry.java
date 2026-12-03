@@ -146,7 +146,9 @@ public class AbilityDefinitionRegistry {
                 Ability.HILLS_TUMBLE,
                 Ability.STONES_ENDURANCE,
                 Ability.STORMS_THUNDER,
-                Ability.ADRENALINE_RUSH
+                Ability.ADRENALINE_RUSH,
+                Ability.UNDYING_SENTINEL,
+                Ability.SEARING_VENGEANCE
         );
 
         selfTriggered(
