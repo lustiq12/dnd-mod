@@ -1,6 +1,7 @@
 package net.luderspieler.dnd.spells;
 
 import net.luderspieler.dnd.Utils.GeneralDataUtils;
+import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.spells.targeting.SpellCasterHelper;
 import net.minecraft.network.FriendlyByteBuf;
@@ -41,6 +42,7 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
     public static void handle(CastSpellPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
+            if (KnockoutManager.isKnocked(player)) return;
 
             DndModVariables.PlayerVariables vars = player.getData(DndModVariables.PLAYER_VARIABLES);
             int level = pkt.level();

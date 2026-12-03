@@ -4,6 +4,7 @@ import net.luderspieler.dnd.gameplay.GeneralDamageHandling;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
+import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -214,6 +215,7 @@ public class AbilityMethods_SelfTriggered {
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (KnockoutManager.isKnocked(player)) return;
         if (handleRelentlessRage(player, event)) return;
         handleRelentlessEndurance(player, event);
     }

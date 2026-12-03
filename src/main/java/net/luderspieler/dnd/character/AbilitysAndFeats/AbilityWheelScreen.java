@@ -5,6 +5,7 @@ import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.AbilityDefinitionRegistry;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.AbilityCategory;
 import net.luderspieler.dnd.generalConfigs;
+import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.quickwheel.QuickSlotPopup;
 import net.luderspieler.dnd.quickwheel.QuickWheelData;
@@ -452,6 +453,8 @@ public class AbilityWheelScreen extends Screen {
         for (String name : vars.Abilities.split(",")) {
             try {
                 Ability a = Ability.valueOf(name.trim());
+                boolean knocked = KnockoutManager.isKnocked(player);
+                if (knocked != (a == a) ) continue;
                 if (AbilityDefinitionRegistry.getCategory(a) == AbilityCategory.PLAYER_TRIGGERED)
                     list.add(a);
             } catch (IllegalArgumentException ignored) {}

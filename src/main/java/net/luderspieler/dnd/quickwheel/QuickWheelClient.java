@@ -6,6 +6,7 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.config.DndClientConfig;
 import net.luderspieler.dnd.generalConfigs;
 import net.luderspieler.dnd.init.DndModKeyMappings;
+import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.spells.CastSpellPacket;
@@ -45,7 +46,8 @@ public class QuickWheelClient {
         if (mc.screen != null || mc.player == null) return null;
         var vars = mc.player.getData(DndModVariables.PLAYER_VARIABLES);
         if (!vars.FinishedCharacterCreation) return null;
-        if (vars.CanUseMagic && DndModKeyMappings.QUICK_SPELL.isDown()) return QuickWheelData.RING_SPELL;
+        boolean knocked = KnockoutManager.isKnocked(mc.player);
+        if (!knocked && vars.CanUseMagic && DndModKeyMappings.QUICK_SPELL.isDown()) return QuickWheelData.RING_SPELL;
         if (DndModKeyMappings.QUICK_ABILITY.isDown()) return QuickWheelData.RING_ABILITY;
         return null;
     }
