@@ -136,6 +136,7 @@ public class AttributeHandler {
         }
         // No x2 here as you stated the values are already doubled
         int hpPerLvl = cls.getClassHealth();
+        int startHp = cls.getStartHealth();
 
         double abilitySpeedBonus = 0.0;
 
@@ -170,11 +171,29 @@ public class AttributeHandler {
         updateMod(player, net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED, "dnd:dex_swim", dexM * 0.1);
 
         // --- HEALTH (CONSTITUTION) ---
-        double levelHpBonus = (hpPerLvl * level) - 20.0;
-        double constitutionHpBonus = (conM * 2.0) * level;
-        int featToughBonus = AbilityDataUtils.getInt(vars, "FeatToughBonus", 0) != 0 ? level * 4 : 0;
-        int toughBonus = AbilityDataUtils.getInt(vars, "ToughBonus", 0) * 2;
-        int draconicHpBonus = AbilityUtils.hasAbility(player, Ability.DRACONIC_RESILIENCE) ? level * 2 : 0;
+        int featToughPerLvl = AbilityDataUtils.getInt(vars, "FeatToughBonus", 0) != 0 ? 4 : 0;
+        int toughPerLvl = AbilityDataUtils.getInt(vars, "ToughBonus", 0) != 0 ? 2 : 0;
+        int draconicPerLvl = AbilityUtils.hasAbility(player, Ability.DRACONIC_RESILIENCE) ? 2 : 0;
+        double bonusPerLvlMc = featToughPerLvl + toughPerLvl + draconicPerLvl;
+
+        // Level 1 and subsequent levels in Minecraft HP (1 D&D HP = 2.0 MC HP)
+        // Minimum of +2.0 MC HP (+1 D&D HP) applies to Hit Die + CON modifier before flat feature bonuses
+        double level1Mc = Math.max(2.0, (startHp + conM) * 2.0) + bonusPerLvlMc;
+        double perSubLvlMc = (level > 1) ? (Math.max(2.0, (hpPerLvl + conM) * 2.0) + bonusPerLvlMc) : 0.0;
+        double totalTargetMc = level1Mc + ((level - 1) * perSubLvlMc);
+
+        // Split total target (minus 20.0 vanilla base HP) back into individual modifiers for updateMod
+        double rawLevelHp = ((startHp + (hpPerLvl * (level - 1))) * 2.0) - 20.0;
+        double rawConHp = (conM * 2.0) * level;
+        int featToughBonus = featToughPerLvl * level;
+        int toughBonus = toughPerLvl * level;
+        int draconicHpBonus = draconicPerLvl * level;
+
+        double rawSum = rawLevelHp + rawConHp + featToughBonus + toughBonus + draconicHpBonus;
+        double capAdjustment = totalTargetMc - (20.0 + rawSum);
+
+        double levelHpBonus = rawLevelHp + capAdjustment;
+        double constitutionHpBonus = rawConHp;
 
         // Hard-cap check to prevent total health from dropping below 1 heart (2 HP)
         double totalBonusSum = levelHpBonus + constitutionHpBonus + featToughBonus + toughBonus + draconicHpBonus;
@@ -185,9 +204,8 @@ public class AttributeHandler {
         updateMod(player, Attributes.MAX_HEALTH, "dnd:level_hp", levelHpBonus);
         updateMod(player, Attributes.MAX_HEALTH, "dnd:con_hp", constitutionHpBonus);
         updateMod(player, Attributes.MAX_HEALTH, "dnd:feat_tough_hp", featToughBonus);
-        updateMod(player, Attributes.MAX_HEALTH, "dnd:tough_hp", toughBonus);
+        updateMod(player, Attributes.MAX_HEALTH, "dnd:tough_hp", toughBonus); //dwarven toughness
         updateMod(player, Attributes.MAX_HEALTH, "dnd:draconic_hp", draconicHpBonus);
-
 
         // --- CONSTITUTION ---
         updateMod(player, Attributes.OXYGEN_BONUS, "dnd:con_oxy", conM * 20.0);

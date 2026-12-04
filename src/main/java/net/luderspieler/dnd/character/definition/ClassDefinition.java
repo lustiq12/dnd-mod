@@ -12,6 +12,7 @@ public class ClassDefinition {
     private final String displayName;
     private final String description;
     private final ResourceLocation icon;
+    private final int startHealth;
     private final int classHealth;
     private final String proficiencies;
     private final Map<String, Integer> abilityScoreIncrements;
@@ -24,7 +25,7 @@ public class ClassDefinition {
     private final boolean canUseMagic;
     private final String spellcastingAttribute;
 
-    public ClassDefinition(String id, String displayName, String description, int classHealth,
+    public ClassDefinition(String id, String displayName, String description, int startHealth, int classHealth,
                            Map<String, Integer> abilityScoreIncrements, List<String> abilityLines,
                            List<ItemStack> starterItems, String proficiencies,
                            int[][] spellSlots, int[][] preparedAmount, List<Enum<?>> spellList,
@@ -32,6 +33,7 @@ public class ClassDefinition {
         this.id = id;
         this.displayName = displayName;
         this.description = description;
+        this.startHealth = startHealth;
         this.classHealth = classHealth;
         this.abilityScoreIncrements = abilityScoreIncrements;
         this.abilityLines = abilityLines;
@@ -108,6 +110,7 @@ public class ClassDefinition {
     public String getId() { return id; }
     public String getDisplayName() { return displayName; }
     public String getDescription() { return description; }
+    public int getStartHealth() { return startHealth; }
     public int getClassHealth() { return classHealth; }
     public ResourceLocation getIcon() { return icon; }
     public String getProficiencies() { return proficiencies; }
