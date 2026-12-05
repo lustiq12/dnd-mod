@@ -50,8 +50,6 @@ public class AbilityMethods_SelfTriggered {
         handleFeralInstinct(player);
         handleSuperiorInspiration(player);
         handlePerfectFocus(player);
-        // UNCANNY_METABOLISM ist PLAYER_TRIGGERED — Spieler entscheidet selbst via Wheel
-        // INSTINCTIVE_POUNCE: Bewegung als Teil der Initiative — TODO wenn Bewegungssystem steht
     }
 
     /**
