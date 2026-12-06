@@ -160,7 +160,7 @@ public class SpellCasters {
         if (caster.level().isClientSide()) return;
         ServerLevel level = caster.level();
 
-        String type = SpellChoices.getActive(caster);
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, SpellChoices.getActive(caster));
         ResourceKey<DamageType> damageType = burstDamageType(type);
         ParticleOptions particle = burstParticle(type);
         if (damageType == null || particle == null) return;

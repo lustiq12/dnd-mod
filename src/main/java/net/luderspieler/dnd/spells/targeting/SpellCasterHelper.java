@@ -2,6 +2,7 @@ package net.luderspieler.dnd.spells.targeting;
 
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.quickwheel.QuickWheelData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -16,10 +17,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.function.Consumer;
 
 public class SpellCasterHelper {
@@ -45,20 +43,9 @@ public class SpellCasterHelper {
         return baseRange * 2.0;
     }
 
-    /**
-     * TWINNED_SPELL — erlaubt bei Einzelziel-Zaubern ein zweites Ziel.
-     * Greift nur wenn der Basis-Amount exakt 1 ist (Twinned Spell gilt laut
-     * 2024 PHB nur für Zauber die normalerweise genau ein Ziel haben).
-     */
+    /** TWINNED_SPELL — TODO: needs upcasting (extra targets scale with the slot level); no effect until then. */
     private static int applyTwinnedSpell(ServerPlayer player, int baseAmount) {
-        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        if (!AbilityDataUtils.getBool(vars, "TWINNED_SPELL_active")) return baseAmount;
-        if (baseAmount != 1) return baseAmount; // gilt nicht für AoE/Multi-Target-Zauber
-
-        AbilityDataUtils.set(vars, "TWINNED_SPELL_active", false);
-        vars.markSyncDirty();
-        player.displayClientMessage(Component.literal("§5Twinned Spell: second target allowed!"), true);
-        return baseAmount + 1;
+        return baseAmount;
     }
 
     /** EMPOWERED_SPELL — flat CHA modifier bonus to damage or healing; the flag stays until the cast ends. */
@@ -74,6 +61,18 @@ public class SpellCasterHelper {
         var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
         if (!AbilityDataUtils.getBool(vars, "EXTENDED_SPELL_active")) return baseDurationTicks;
         return baseDurationTicks * 2;
+    }
+
+    public static final Set<String> TRANSMUTABLE_TYPES = Set.of("ACID", "COLD", "FIRE", "LIGHTNING", "POISON", "THUNDER");
+
+    /** TRANSMUTED_SPELL — swaps a damage type from the transmutable list to the type chosen on the ability; the flag is cleared at cast end. */
+    public static String applyTransmutedSpell(ServerPlayer caster, String baseType) {
+        var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
+        if (!AbilityDataUtils.getBool(vars, "TRANSMUTED_SPELL_active") || !TRANSMUTABLE_TYPES.contains(baseType)) return baseType;
+        String chosen = AbilityDataUtils.get(vars, "TRANSMUTED_TYPE", "");
+        if (!TRANSMUTABLE_TYPES.contains(chosen) || chosen.equals(baseType)) return baseType;
+        caster.displayClientMessage(Component.literal("§5Transmuted Spell: " + QuickWheelData.pretty(chosen)), true);
+        return chosen;
     }
 
     public static final float INNATE_SORCERY_DAMAGE_BONUS = 4.0F;

@@ -32,6 +32,9 @@ import java.util.Map;
  */
 public class AbilityWheelScreen extends Screen {
 
+    private static final List<String> TRANSMUTE_TYPES = List.of("ACID", "COLD", "FIRE", "LIGHTNING", "POISON", "THUNDER");
+    private static int transmuteIndex = 0;
+
     private enum Stage { ABILITY_SELECT, FOCUS_SPEND, SORCERY_SPEND, METAMAGIC_SELECT }
 
     /** A selectable action within a sub-wheel. minLevel gates the option by player level. */
@@ -95,7 +98,7 @@ public class AbilityWheelScreen extends Screen {
             "Distant Spell",    "Double range, or Touch becomes 30 ft",
             "Empowered Spell",  "+CHA modifier flat damage/healing on your next spell",
             "Extended Spell",   "Double the spell's effect duration",
-            "Transmuted Spell", "Bypass the target's resistance to the spell's damage type",
+            "Transmuted Spell", "Scroll to pick Acid, Cold, Fire, Lightning, Poison or Thunder for your next spell",
             "Twinned Spell",    "Hit a second target (costs 1 extra spell level in SP)"
     );
 
@@ -413,6 +416,20 @@ public class AbilityWheelScreen extends Screen {
         return super.keyPressed(key, b, c);
     }
 
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (stage == Stage.METAMAGIC_SELECT && sy != 0 && hoveredSubAction >= 0) {
+            Player p = Minecraft.getInstance().player;
+            List<SubAction> actions = p != null ? getMetamagicActions(p) : List.of();
+            if (hoveredSubAction < actions.size()
+                    && actions.get(hoveredSubAction).actionKey().startsWith("TRANSMUTED_SPELL_")) {
+                transmuteIndex = Math.floorMod(transmuteIndex + (sy < 0 ? 1 : -1), TRANSMUTE_TYPES.size());
+                return true;
+            }
+        }
+        return super.mouseScrolled(mx, my, sx, sy);
+    }
+
     private void navigateBack() {
         if (stage != Stage.ABILITY_SELECT) stage = Stage.ABILITY_SELECT;
         else this.onClose();
@@ -436,6 +453,13 @@ public class AbilityWheelScreen extends Screen {
             if (n.isBlank()) continue;
             int    cost   = METAMAGIC_SP_COSTS.getOrDefault(n, 1);
             String key    = n.toUpperCase().replace(" ", "_");
+            if (key.equals("TRANSMUTED_SPELL")) {
+                String type = TRANSMUTE_TYPES.get(transmuteIndex);
+                String label = "Transmuted: " + type.charAt(0) + type.substring(1).toLowerCase();
+                list.add(new SubAction(label, METAMAGIC_DETAILS.get(n), cost, 3,
+                        ResourceManager.ResourcePool.SORCERY_POINTS, key + "_" + type));
+                continue;
+            }
             String detail = METAMAGIC_DETAILS.getOrDefault(n, cost + " SP");
             list.add(new SubAction(n, detail, cost, 3,
                     ResourceManager.ResourcePool.SORCERY_POINTS, key));

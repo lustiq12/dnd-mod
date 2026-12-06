@@ -3,6 +3,7 @@ package net.luderspieler.dnd.character.AbilitysAndFeats.management;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.resources.ResourceManager;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Set;
@@ -70,7 +71,9 @@ public class AbilityResetRegistry {
             Ability.RELENTLESS_ENDURANCE,
             Ability.RELENTLESS_RAGE,
             Ability.UNDYING_SENTINEL,
+            Ability.SORCEROUS_RESTORATION,
             Ability.SEARING_VENGEANCE
+
     );
 
     // ── RESET METHODEN ─────────────────────────────────────────────────
@@ -162,8 +165,8 @@ public class AbilityResetRegistry {
 
         if (changed) vars.markSyncDirty();
 
-        // Short Rest Resets ebenfalls füllen
-        resetOnShortRest(player);
+        // A long rest includes everything a short rest restores
+        ResourceManager.resetForShortRest(player);
     }
 
     // ── MAX USES ──────────────────────────────────────────────────────
@@ -247,6 +250,7 @@ public class AbilityResetRegistry {
 
             case RELENTLESS_ENDURANCE, UNDYING_SENTINEL, SEARING_VENGEANCE -> 1;
             case RELENTLESS_RAGE -> 2;
+            case SORCEROUS_RESTORATION -> 1;
 
             default -> -1; // keine Ladungs-Verwaltung
         };

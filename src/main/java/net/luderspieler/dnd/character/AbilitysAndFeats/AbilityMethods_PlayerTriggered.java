@@ -9,6 +9,7 @@ import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.spells.AreaTargeting;
+import net.luderspieler.dnd.spells.targeting.SpellCasterHelper;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -1111,13 +1112,27 @@ public class AbilityMethods_PlayerTriggered {
      * Kostet Sorcery Points je nach Option.
      */
     private static boolean activateMetamagic(ServerPlayer player, String subAction) {
-        if (subAction == null || !METAMAGIC_KEYS.contains(subAction)) return false;
+        if (subAction == null) return false;
+
+        // Transmuted Spell carries its damage type in the sub action (TRANSMUTED_SPELL_FIRE)
+        String key = subAction;
+        String transmuteType = "";
+        if (subAction.startsWith("TRANSMUTED_SPELL_")) {
+            transmuteType = subAction.substring("TRANSMUTED_SPELL_".length());
+            if (!SpellCasterHelper.TRANSMUTABLE_TYPES.contains(transmuteType)) return false;
+            key = "TRANSMUTED_SPELL";
+        }
+        if (!METAMAGIC_KEYS.contains(key)) return false;
+        if (key.equals("TWINNED_SPELL")) {
+            player.displayClientMessage(Component.literal("§cTwinned Spell isn't available yet."), true);
+            return false;
+        }
 
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
 
         // METAMAGIC_chosen is semicolon separated (commas are reserved by AbilityData)
         String chosen = AbilityDataUtils.get(vars, "METAMAGIC_chosen", "");
-        String displayName = actionKeyToDisplayName(subAction);
+        String displayName = actionKeyToDisplayName(key);
         Set<String> chosenSet = Arrays.stream(chosen.split(";"))
                 .map(String::trim).collect(java.util.stream.Collectors.toSet());
         if (!chosenSet.contains(displayName)) return false;
@@ -1125,10 +1140,10 @@ public class AbilityMethods_PlayerTriggered {
         boolean innateActive = AbilityDataUtils.getBool(vars, "INNATE_SORCERY_active");
         int limit = innateActive && AbilityUtils.hasAbility(player, Ability.SORCEROUS_INCARNATION) ? 2 : 1;
         int activeCount = 0;
-        for (String key : METAMAGIC_KEYS) {
-            if (AbilityDataUtils.getBool(vars, key + "_active")) activeCount++;
+        for (String k : METAMAGIC_KEYS) {
+            if (AbilityDataUtils.getBool(vars, k + "_active")) activeCount++;
         }
-        if (AbilityDataUtils.getBool(vars, subAction + "_active") || activeCount >= limit) {
+        if (AbilityDataUtils.getBool(vars, key + "_active") || activeCount >= limit) {
             player.displayClientMessage(Component.literal("§cMetamagic limit reached!"), true);
             return false;
         }
@@ -1146,7 +1161,8 @@ public class AbilityMethods_PlayerTriggered {
             if (current < 1) return false;
             AbilityDataUtils.set(vars, "SORCERY_POINTS", current - 1);
         }
-        AbilityDataUtils.set(vars, subAction + "_active", 1);
+        AbilityDataUtils.set(vars, key + "_active", 1);
+        if (!transmuteType.isEmpty()) AbilityDataUtils.set(vars, "TRANSMUTED_TYPE", transmuteType);
         vars.markSyncDirty();
 
         player.displayClientMessage(

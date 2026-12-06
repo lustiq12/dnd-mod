@@ -1,5 +1,6 @@
 package net.luderspieler.dnd.resources;
 
+import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.AbilityResetRegistry;
@@ -264,11 +265,22 @@ public class ResourceManager {
      * Füllt nur Short-Rest-Pools auf (Second Wind, Action Surge).
      * Für zukünftige Short-Rest-Mechanik (Command /dnd rest short oder Item).
      */
+    /** Refills every pool that comes back on a short rest. A long rest includes these too. */
     public static void resetForShortRest(ServerPlayer player) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
         for (ResourcePool pool : SHORT_REST_ONLY) {
+            if (!AbilityUtils.hasAbility(player, pool.requiresAbility)) continue;
             int max = getMax(player, pool);
             if (max > 0) AbilityDataUtils.set(vars, pool.dataKey, max);
+        }
+        // Font of Inspiration: Bardic Inspiration returns on a short rest from level 5
+        if ((int) vars.PlayerLevel >= 5 && AbilityUtils.hasAbility(player, Ability.BARDIC_INSPIRATION)) {
+            int max = getMax(player, ResourcePool.BARDIC_INSP);
+            if (max > 0) AbilityDataUtils.set(vars, ResourcePool.BARDIC_INSP.dataKey, max);
+        }
+        // Not a pool, but returns on a short rest as well
+        if (AbilityUtils.hasAbility(player, Ability.STROKE_OF_LUCK)) {
+            AbilityDataUtils.set(vars, "STROKE_OF_LUCK_uses", 1);
         }
         vars.markSyncDirty();
     }
@@ -279,6 +291,10 @@ public class ResourceManager {
      */
     private static final java.util.Set<ResourcePool> SHORT_REST_ONLY = java.util.Set.of(
             ResourcePool.SECOND_WIND,
-            ResourcePool.ACTION_SURGE
+            ResourcePool.ACTION_SURGE,
+            ResourcePool.FOCUS_POINTS,
+            ResourcePool.CHANNEL_DIV,
+            ResourcePool.CH_DIV_PAL,
+            ResourcePool.WILD_SHAPE
     );
 }

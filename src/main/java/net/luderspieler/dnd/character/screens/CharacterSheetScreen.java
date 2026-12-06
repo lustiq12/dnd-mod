@@ -9,6 +9,7 @@ import net.luderspieler.dnd.character.definition.SubraceDefinition;
 import net.luderspieler.dnd.character.choices.LevelingChoiceScreen;
 import net.luderspieler.dnd.generalConfigs;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.rests.BeginShortRestPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -80,6 +81,9 @@ public class CharacterSheetScreen extends Screen {
 
             this.addRenderableWidget(Button.builder(Component.literal("Back"), btn -> this.onClose())
                     .bounds(10, this.height - 30, 80, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Short Rest"),
+                            btn -> { BeginShortRestPacket.send(); this.onClose(); })
+                    .bounds(95, this.height - 30, 70, 20).build());
         } else {
             // Button oben rechts
             this.addRenderableWidget(Button.builder(Component.literal("Character Advancement"),
@@ -89,6 +93,9 @@ public class CharacterSheetScreen extends Screen {
             // Back Button unten Mitte
             this.addRenderableWidget(Button.builder(Component.literal("Back"), btn -> this.onClose())
                     .bounds(centerX - 40, this.height - 30, 80, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Short Rest"),
+                            btn -> { BeginShortRestPacket.send(); this.onClose(); })
+                    .bounds(10, 10, 100, 20).build());
         }
     }
 
