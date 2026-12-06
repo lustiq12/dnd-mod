@@ -7,6 +7,7 @@ import net.luderspieler.dnd.init.DndModDamageTypes;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.spells.AreaTargeting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -42,6 +44,10 @@ import java.util.Set;
  * Es wird stattdessen durch AbilityResetRegistry.resetOnShortRest() ausgelöst.
  */
 public class AbilityMethods_PlayerTriggered {
+
+    private static final List<String> METAMAGIC_KEYS = List.of(
+            "DISTANT_SPELL", "EMPOWERED_SPELL", "EXTENDED_SPELL", "TRANSMUTED_SPELL", "TWINNED_SPELL");
+    private static final int APOTHEOSIS_INTERVAL_TICKS = 100;
 
     // ── ENTRY POINT ───────────────────────────────────────────────────
 
@@ -1012,12 +1018,20 @@ public class AbilityMethods_PlayerTriggered {
     // ══════════════════════════════════════════════════════════════════
 
     /**
-     * INNATE_SORCERY (Sorcerer Level 1) — Bonus Action: Advantage auf Spell Attacks
-     * für 1 min, 2× pro Long Rest.
+     * INNATE_SORCERY (Sorcerer Level 1) — Bonus Action: Advantage on Spell Attacks
      */
     private static boolean activateInnateSorcery(ServerPlayer player) {
-        if (!hasUse(player, "INNATE_SORCERY_uses", 2)) return false;
-        consumeUse(player, "INNATE_SORCERY_uses", 2);
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        if (AbilityDataUtils.getBool(vars, "INNATE_SORCERY_active")) return false;
+
+        if (hasUse(player, "INNATE_SORCERY_uses", 2)) {
+            consumeUse(player, "INNATE_SORCERY_uses", 2);
+        } else if (AbilityUtils.hasAbility(player, Ability.SORCEROUS_INCARNATION)
+                && ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, 2)) {
+            // Sorcerous Incarnation: pay 2 Sorcery Points when no uses are left
+        } else {
+            return false;
+        }
         setFlag(player, "INNATE_SORCERY_active", true);
         net.luderspieler.dnd.DndMod.queueServerWork(1200, () -> {
             if (player.isAlive()) setFlag(player, "INNATE_SORCERY_active", false);
@@ -1097,38 +1111,46 @@ public class AbilityMethods_PlayerTriggered {
      * Kostet Sorcery Points je nach Option.
      */
     private static boolean activateMetamagic(ServerPlayer player, String subAction) {
-        if (subAction == null || subAction.isBlank()) return false;
+        if (subAction == null || !METAMAGIC_KEYS.contains(subAction)) return false;
 
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
 
-        // Prüfen ob der Spieler diese Option überhaupt gewählt hat.
-        // METAMAGIC_chosen nutzt SEMIKOLON als Trenner (kein Komma, da
-        // AbilityData Kommas als Top-Level-Key-Trenner reserviert).
+        // METAMAGIC_chosen is semicolon separated (commas are reserved by AbilityData)
         String chosen = AbilityDataUtils.get(vars, "METAMAGIC_chosen", "");
-        String displayName = actionKeyToDisplayName(subAction); // "CAREFUL_SPELL" → "Careful Spell"
+        String displayName = actionKeyToDisplayName(subAction);
         Set<String> chosenSet = Arrays.stream(chosen.split(";"))
                 .map(String::trim).collect(java.util.stream.Collectors.toSet());
         if (!chosenSet.contains(displayName)) return false;
 
-        // Kosten bestimmen
-        int cost = switch (subAction) {
-            case "DISTANT_SPELL", "EMPOWERED_SPELL", "EXTENDED_SPELL",
-                 "TRANSMUTED_SPELL", "TWINNED_SPELL" -> 1;
-            default -> -1;
-        };
-        if (cost < 0) return false;
+        boolean innateActive = AbilityDataUtils.getBool(vars, "INNATE_SORCERY_active");
+        int limit = innateActive && AbilityUtils.hasAbility(player, Ability.SORCEROUS_INCARNATION) ? 2 : 1;
+        int activeCount = 0;
+        for (String key : METAMAGIC_KEYS) {
+            if (AbilityDataUtils.getBool(vars, key + "_active")) activeCount++;
+        }
+        if (AbilityDataUtils.getBool(vars, subAction + "_active") || activeCount >= limit) {
+            player.displayClientMessage(Component.literal("§cMetamagic limit reached!"), true);
+            return false;
+        }
 
-        int current = AbilityDataUtils.getInt(vars, "SORCERY_POINTS", 0);
-        if (current < cost) return false;
+        // Arcane Apotheosis: one free option per interval while Innate Sorcery is active
+        int now = (int) player.level().getGameTime();
+        boolean free = innateActive && AbilityUtils.hasAbility(player, Ability.ARCANE_APOTHEOSIS)
+                && now - AbilityDataUtils.getInt(vars, "ARCANE_APOTHEOSIS_last_free", -APOTHEOSIS_INTERVAL_TICKS)
+                >= APOTHEOSIS_INTERVAL_TICKS;
 
-        AbilityDataUtils.set(vars, "SORCERY_POINTS", current - cost);
-        // Flagge setzen (Integer 1 = aktiv, nicht boolean "true" — getBool()
-        // ist je nach AbilityDataUtils-Implementierung mehrdeutig; getInt() != 0 ist eindeutig).
+        if (free) {
+            AbilityDataUtils.set(vars, "ARCANE_APOTHEOSIS_last_free", now);
+        } else {
+            int current = AbilityDataUtils.getInt(vars, "SORCERY_POINTS", 0);
+            if (current < 1) return false;
+            AbilityDataUtils.set(vars, "SORCERY_POINTS", current - 1);
+        }
         AbilityDataUtils.set(vars, subAction + "_active", 1);
         vars.markSyncDirty();
 
         player.displayClientMessage(
-                Component.literal("§5" + displayName + " readied!"), true);
+                Component.literal("§5" + displayName + " readied!" + (free ? " (free)" : "")), true);
         return true;
     }
 

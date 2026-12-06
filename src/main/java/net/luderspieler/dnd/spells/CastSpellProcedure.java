@@ -38,7 +38,7 @@ public class CastSpellProcedure {
             case "SACRED_FLAME" -> castSacredFlame(player);
             case "SHILLELAGH" -> castShillelagh(player);
             case "SHOCKING_GRASP" -> castShockingGrasp(player);
-            case "SORCEROUS_BURST" -> castSorcerousBurst(player);
+            case "SORCEROUS_BURST" -> SpellCasterHelper.loadSpellForTargeting(player, "SORCEROUS_BURST", 36.0);
             case "SPARE_THE_DYING" -> castSpareTheDying(player);
             case "STARRY_WISP" -> castStarryWisp(player);
             case "THAUMATURGY" -> castThaumaturgy(player);

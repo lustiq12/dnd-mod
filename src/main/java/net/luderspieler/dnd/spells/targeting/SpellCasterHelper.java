@@ -61,25 +61,29 @@ public class SpellCasterHelper {
         return baseAmount + 1;
     }
 
-    /** EMPOWERED_SPELL — add CHA modifier as a flat bonus to the next damage or healing roll. */
+    /** EMPOWERED_SPELL — flat CHA modifier bonus to damage or healing; the flag stays until the cast ends. */
     public static float applyEmpoweredSpell(ServerPlayer caster, float baseAmount) {
         var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
         if (!AbilityDataUtils.getBool(vars, "EMPOWERED_SPELL_active")) return baseAmount;
-        AbilityDataUtils.set(vars, "EMPOWERED_SPELL_active", false);
-        vars.markSyncDirty();
         int chaMod = Math.max(0, Math.floorDiv((int) vars.Charisma - 10, 2));
-        caster.displayClientMessage(Component.literal("§5Empowered Spell: +" + chaMod + "!"), true);
         return baseAmount + chaMod;
     }
 
-    /** EXTENDED_SPELL — double the effect's duration. */
+    /** EXTENDED_SPELL — double the effect's duration; the flag stays until the cast ends. */
     public static int applyExtendedSpell(ServerPlayer caster, int baseDurationTicks) {
         var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
         if (!AbilityDataUtils.getBool(vars, "EXTENDED_SPELL_active")) return baseDurationTicks;
-        AbilityDataUtils.set(vars, "EXTENDED_SPELL_active", false);
-        vars.markSyncDirty();
-        caster.displayClientMessage(Component.literal("§5Extended Spell: duration doubled!"), true);
         return baseDurationTicks * 2;
+    }
+
+    public static final float INNATE_SORCERY_DAMAGE_BONUS = 4.0F;
+
+    /** Innate Sorcery and Empowered Spell on a damage amount (MC HP). */
+    public static float applyDamageBonuses(ServerPlayer caster, float baseAmount) {
+        var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
+        float amount = baseAmount;
+        if (AbilityDataUtils.getBool(vars, "INNATE_SORCERY_active")) amount += INNATE_SORCERY_DAMAGE_BONUS;
+        return applyEmpoweredSpell(caster, amount);
     }
 
     /** TRANSMUTED_SPELL — consumes the flag; caller swaps to a damage type the target isn't resistant to. */
@@ -288,8 +292,9 @@ public class SpellCasterHelper {
         vars.TargetingModeType = "";
         vars.TargetingRange = 0;
         vars.TargetingSpell = "";
-        vars.targetUUIDS = ""; // Hier umbenannt
+        vars.targetUUIDS = "";
         vars.markSyncDirty();
+        clearRemainingMetamagicFlags(player);
     }
 
     public static void sendGlowPacket(ServerPlayer caster, Entity target, boolean active) {

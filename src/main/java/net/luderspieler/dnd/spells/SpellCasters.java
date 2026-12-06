@@ -1,18 +1,20 @@
 package net.luderspieler.dnd.spells;
 
+import net.luderspieler.dnd.character.AttributeHandler;
 import net.luderspieler.dnd.init.DndModDamageTypes;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.spells.targeting.SpellCasterHelper;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ItemParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -21,11 +23,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.LargeFireball;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -39,14 +44,14 @@ public class SpellCasters {
             "BLIGHT", "HOLD_PERSON", "BESTOW_CURSE","THUNDERWAVE", "FIRE_BOLT",
             "FIREBALL", "FALSE_LIFE", "FEATHER_FALL", "MAGE_ARMOR", "MIND_SPIKE",
             "MENDING", "CHILL_TOUCH", "WATER_BREATHING", "LEVITATE", "LIGHT",
-            "RAY_OF_FROST", "LIGHTNING_BOLT","GREATER_INVISIBILITY","HEAL", "THORN_WHIP"
+            "RAY_OF_FROST", "LIGHTNING_BOLT","GREATER_INVISIBILITY","HEAL", "THORN_WHIP","SORCEROUS_BURST"
     );
 
     // --- Cantrips ---
     public static void castAcidSplash(ServerPlayer p) { /* Implement Logic */ }
     public static void castChillTouch(ServerPlayer caster, LivingEntity target) {
         Level level = target.level();
-        target.hurt(caster.damageSources().source(DndModDamageTypes.COLD, caster), 10.0F);
+        target.hurt(caster.damageSources().source(DndModDamageTypes.COLD, caster), SpellCasterHelper.applyDamageBonuses(caster, 10.0F));
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1.0F, 1.0F);
         caster.playSound(SoundEvents.PLAYER_HURT_FREEZE, 1.0F, 1.0F);
@@ -151,7 +156,71 @@ public class SpellCasters {
     public static void castSacredFlame(ServerPlayer p) { /* Implement Logic */ }
     public static void castShillelagh(ServerPlayer p) { /* Implement Logic */ }
     public static void castShockingGrasp(ServerPlayer p) { /* Implement Logic */ }
-    public static void castSorcerousBurst(ServerPlayer p) { /* Implement Logic */ }
+    public static void castSorcerousBurst(ServerPlayer caster, double range) {
+        if (caster.level().isClientSide()) return;
+        ServerLevel level = caster.level();
+
+        String type = SpellChoices.getActive(caster);
+        ResourceKey<DamageType> damageType = burstDamageType(type);
+        ParticleOptions particle = burstParticle(type);
+        if (damageType == null || particle == null) return;
+
+        Vec3 eye = caster.getEyePosition();
+        Vec3 look = caster.getViewVector(1.0F);
+        HitResult blockHit = caster.pick(range, 0.0f, false);
+        double maxDist = blockHit.getType() == HitResult.Type.BLOCK ? eye.distanceTo(blockHit.getLocation()) : range;
+        Vec3 reach = eye.add(look.scale(range));
+        AABB box = caster.getBoundingBox().expandTowards(look.scale(range)).inflate(1.0D);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(caster, eye, reach, box,
+                e -> e instanceof LivingEntity && e.isAlive(), maxDist * maxDist);
+
+        Vec3 end = hit != null ? hit.getLocation() : eye.add(look.scale(maxDist));
+        double length = eye.distanceTo(end);
+        for (double d = 1.0; d < length; d += 0.5) {
+            Vec3 p = eye.add(look.scale(d));
+            level.sendParticles(particle, p.x, p.y - 0.15, p.z, 1, 0, 0, 0, 0);
+        }
+        level.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 1.0F, 1.2F);
+
+        if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) return;
+
+        var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
+        int playerLevel = (int) vars.PlayerLevel;
+        int dice = playerLevel >= 17 ? 4 : playerLevel >= 11 ? 3 : playerLevel >= 5 ? 2 : 1;
+        // Max rolls: every d8 is an 8, so the explosion adds the full spellcasting modifier in extra d8s
+        int extraDice = Math.max(0, AttributeHandler.getSpellCastingModifier(caster));
+        float damage = SpellCasterHelper.applyDamageBonuses(caster, (dice + extraDice) * 8 * 2.0F);
+
+        target.hurt(caster.damageSources().source(damageType, caster), damage);
+        level.sendParticles(particle, target.getX(), target.getY(0.5), target.getZ(), 15, 0.3, 0.3, 0.3, 0.05);
+    }
+
+    private static ResourceKey<DamageType> burstDamageType(String type) {
+        return switch (type) {
+            case "ACID"      -> DndModDamageTypes.ACID;
+            case "COLD"      -> DndModDamageTypes.COLD;
+            case "FIRE"      -> DndModDamageTypes.FIRE;
+            case "LIGHTNING" -> DndModDamageTypes.LIGHTNING;
+            case "POISON"    -> DndModDamageTypes.POISON;
+            case "PSYCHIC"   -> DndModDamageTypes.PSYCHIC;
+            case "THUNDER"   -> DndModDamageTypes.THUNDER;
+            default          -> null;
+        };
+    }
+
+    private static ParticleOptions burstParticle(String type) {
+        return switch (type) {
+            case "ACID"      -> ParticleTypes.ITEM_SLIME;
+            case "COLD"      -> ParticleTypes.SNOWFLAKE;
+            case "FIRE"      -> ParticleTypes.FLAME;
+            case "LIGHTNING" -> ParticleTypes.ELECTRIC_SPARK;
+            case "POISON"    -> new DustParticleOptions(0x3B7A1E, 1.4F);
+            case "PSYCHIC"   -> ParticleTypes.WITCH;
+            case "THUNDER"   -> ParticleTypes.CLOUD;
+            default          -> null;
+        };
+    }
     public static void castSpareTheDying(ServerPlayer p) { /* Implement Logic */ }
     public static void castStarryWisp(ServerPlayer p) { /* Implement Logic */ }
     public static void castThaumaturgy(ServerPlayer p) { /* Implement Logic */ }
@@ -160,7 +229,7 @@ public class SpellCasters {
     public static void castThornWhip(ServerPlayer caster, LivingEntity target) {
         if (target == null) return;
 
-        target.hurt(caster.damageSources().source(DndModDamageTypes.PIERCING, caster), 6.0F);
+        target.hurt(caster.damageSources().source(DndModDamageTypes.PIERCING, caster), SpellCasterHelper.applyDamageBonuses(caster, 6.0F));
 
         Vec3 pullVec = new Vec3(
                 caster.getX() - target.getX(),
@@ -278,7 +347,7 @@ public class SpellCasters {
     public static void castComprehendLanguages(ServerPlayer p) { /* Implement Logic */ }
     public static void castCreateOrDestroyWater(ServerPlayer p) { /* Implement Logic */ }
     public static void castCureWounds(ServerPlayer caster, LivingEntity target) {
-        target.heal(10.0F); // Heilt 5 Herzen
+        target.heal(SpellCasterHelper.applyEmpoweredSpell(caster, 10.0F));
     }
     public static void castDetectEvilAndGood(ServerPlayer p) { /* Implement Logic */ }
     public static void castDetectMagic(ServerPlayer p) { /* Implement Logic */ }
@@ -292,10 +361,10 @@ public class SpellCasters {
     public static void castExpeditiousRetreat(ServerPlayer p) { /* Implement Logic */ }
     public static void castFaerieFire(ServerPlayer p) { /* Implement Logic */ }
     public static void castFalseLife(ServerPlayer p) {
-        p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 24000, 2));
+        p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, SpellCasterHelper.applyExtendedSpell(p, 24000), 2));
     }
     public static void castFeatherFall(ServerPlayer p, LivingEntity target) {
-        target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 1200, 2));
+        target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SpellCasterHelper.applyExtendedSpell(p, 1200)    , 2));
     }
     public static void castFindFamiliar(ServerPlayer p) { /* Implement Logic */ }
     public static void castFloatingDisk(ServerPlayer p) { /* Implement Logic */ }
@@ -304,7 +373,7 @@ public class SpellCasters {
     public static void castGrease(ServerPlayer p) { /* Implement Logic */ }
     public static void castGuidingBolt(ServerPlayer p) { /* Implement Logic */ }
     public static void castHealingWord(ServerPlayer caster, LivingEntity target) {
-        target.heal(4.5F);
+        target.heal(SpellCasterHelper.applyEmpoweredSpell(caster, 4.5F));
         // Partikel-Effekt (Herzchen)
         ((net.minecraft.server.level.ServerLevel)target.level()).sendParticles(
                 net.minecraft.core.particles.ParticleTypes.HEART, target.getX(), target.getY() + 1, target.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
@@ -318,7 +387,7 @@ public class SpellCasters {
     public static void castIdentify(ServerPlayer p) { /* Implement Logic */ }
     public static void castIllusoryScript(ServerPlayer p) { /* Implement Logic */ }
     public static void castInflictWounds(ServerPlayer caster, LivingEntity target) {
-        target.hurt(caster.damageSources().source(DndModDamageTypes.NECROTIC, caster), 18.5F);
+        target.hurt(caster.damageSources().source(DndModDamageTypes.NECROTIC, caster), SpellCasterHelper.applyDamageBonuses(caster, 18.5F));
         // Nekrotische Partikel
         ((net.minecraft.server.level.ServerLevel)target.level()).sendParticles(
                 net.minecraft.core.particles.ParticleTypes.SMOKE, target.getX(), target.getY() + 1, target.getZ(), 10, 0.2, 0.2, 0.2, 0.05);
@@ -341,13 +410,12 @@ public class SpellCasters {
     public static void castSpeakWithAnimals(ServerPlayer p) { /* Implement Logic */ }
     public static void castThunderwave(ServerPlayer p) {
         double radius = 5.0;
-        // Alle LivingEntities im Umkreis finden
         var entities = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius));
 
         for (LivingEntity target : entities) {
-            if (target != p) { // Den Zauberer selbst schützen
+            if (target != p) {
 
-                target.hurt(p.damageSources().source(DndModDamageTypes.FORCE, p), 5.5F);
+                target.hurt(p.damageSources().source(DndModDamageTypes.FORCE, p), SpellCasterHelper.applyDamageBonuses(p, 5.5F));
 
                 ((net.minecraft.server.level.ServerLevel)p.level()).sendParticles(
                         ParticleTypes.CLOUD,
@@ -364,7 +432,7 @@ public class SpellCasters {
     public static void castAcidArrow(ServerPlayer p) { /* Logic */ }
     public static void castAid(ServerPlayer caster, LivingEntity target) {
         target.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 24000, 1, false, true));
-        target.heal(8.0F); // Sofortige Heilung der neuen HP
+        target.heal(SpellCasterHelper.applyEmpoweredSpell(caster, 8.0F));
     }
     public static void castAlterSelf(ServerPlayer p) { /* Logic */ }
     public static void castAnimalMessenger(ServerPlayer p) { /* Logic */ }
@@ -391,8 +459,8 @@ public class SpellCasters {
     public static void castGustOfWind(ServerPlayer p) { /* Logic */ }
     public static void castHeatMetal(ServerPlayer p) { /* Logic */ }
     public static void castHoldPerson(ServerPlayer caster, LivingEntity target) {
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 200, 10, false, false));
-        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 10, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SpellCasterHelper.applyExtendedSpell(caster, 200), 10, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, SpellCasterHelper.applyExtendedSpell(caster, 200), 10, false, false));
     }
     public static void castInvisibility(ServerPlayer p) { /* Logic */ }
     public static void castKnock(ServerPlayer p) { /* Logic */ }
@@ -403,14 +471,14 @@ public class SpellCasters {
         target.removeEffect(MobEffects.WITHER);
     }
     public static void castLevitate(ServerPlayer p, LivingEntity target) {
-        target.addEffect(new MobEffectInstance(DndModMobEffects.HOVERING, 6000, 0));
+        target.addEffect(new MobEffectInstance(DndModMobEffects.HOVERING, SpellCasterHelper.applyExtendedSpell(p, 6000), 0));
     }
     public static void castLocateAnimalsOrPlants(ServerPlayer p) { /* Logic */ }
     public static void castLocateObject(ServerPlayer p) { /* Logic */ }
     public static void castMagicMouth(ServerPlayer p) { /* Logic */ }
     public static void castMagicWeapon(ServerPlayer p) { /* Logic */ }
     public static void castMindSpike(ServerPlayer caster, LivingEntity target) {
-        target.hurt(caster.damageSources().source(DndModDamageTypes.PSYCHIC), 16.0F);
+        target.hurt(caster.damageSources().source(DndModDamageTypes.PSYCHIC), SpellCasterHelper.applyDamageBonuses(caster, 16.0F));
     }
     public static void castMirrorImage(ServerPlayer p) { /* Logic */ }
     public static void castMistyStep(ServerPlayer p) { /* Logic */ }
@@ -438,8 +506,8 @@ public class SpellCasters {
     public static void castAnimateDead(ServerPlayer p) { /* Logic */ }
     public static void castBeaconOfHope(ServerPlayer p) { /* Logic */ }
     public static void castBestowCurse(ServerPlayer caster, LivingEntity target) {
-        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1200, 0));
-        target.addEffect(new MobEffectInstance(MobEffects.UNLUCK, 1200, 2));
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, SpellCasterHelper.applyExtendedSpell(caster, 1200) , 0));
+        target.addEffect(new MobEffectInstance(MobEffects.UNLUCK, SpellCasterHelper.applyExtendedSpell(caster, 1200) , 2));
     }
     public static void castBlink(ServerPlayer p) { /* Logic */ }
     public static void castCallLightning(ServerPlayer p) { /* Logic */ }
@@ -528,7 +596,7 @@ public class SpellCasters {
             for (LivingEntity target : targets) {
                 // Prüft den kürzesten Abstand von 'point' zu irgendeinem Punkt der Hitbox
                 if (!hitEntities.contains(target) && target.getBoundingBox().distanceToSqr(point) <= radius * radius) {
-                    target.hurt(lightningDamage, 48.0f);
+                    target.hurt(lightningDamage, SpellCasterHelper.applyDamageBonuses(p, 48.0f));
                     hitEntities.add(target);
                 }
             }
@@ -555,7 +623,7 @@ public class SpellCasters {
     public static void castTongues(ServerPlayer p) { /* Logic */ }
     public static void castVampiricTouch(ServerPlayer p) { /* Logic */ }
     public static void castWaterBreathing(ServerPlayer p, LivingEntity target) {
-        target.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 48000, 0, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, SpellCasterHelper.applyExtendedSpell(p, 48000), 0, false, false));
     }
     public static void castWaterWalk(ServerPlayer p) { /* Logic */ }
     public static void castWindWall(ServerPlayer p) { /* Logic */ }
@@ -566,7 +634,7 @@ public class SpellCasters {
     public static void castBanishment(ServerPlayer p) { /* Logic */ }
     public static void castBlackTentacles(ServerPlayer p) { /* Logic */ }
     public static void castBlight(ServerPlayer caster, LivingEntity target) {
-        target.hurt(caster.damageSources().source(DndModDamageTypes.NECROTIC, caster), 38.0F);
+        target.hurt(caster.damageSources().source(DndModDamageTypes.NECROTIC, caster), SpellCasterHelper.applyDamageBonuses(caster, 38.0F));
     }
     public static void castCharmMonster(ServerPlayer p) { /* Logic */ }
     public static void castCompulsion(ServerPlayer p) { /* Logic */ }
@@ -659,7 +727,7 @@ public class SpellCasters {
     public static void castHeal(ServerPlayer p, LivingEntity target) {
         target.removeEffect(MobEffects.BLINDNESS);
         target.removeEffect(MobEffects.POISON);
-        target.heal(140);
+        target.heal(SpellCasterHelper.applyEmpoweredSpell(p, 140));
     }
     public static void castHeroesFeast(ServerPlayer p) { /* Logic */ }
     public static void castInstantSummons(ServerPlayer p) { /* Logic */ }

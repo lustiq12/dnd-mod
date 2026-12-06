@@ -184,6 +184,7 @@ public class TargetingEvents {
             case "LIGHTNING_BOLT" -> SpellCasters.castLightningBolt(player);
             case "HEAL" -> SpellCasters.castHeal(player, target);
             case "THORN_WHIP" -> SpellCasters.castThornWhip(player, target);
+            case "SORCEROUS_BURST" -> SpellCasters.castSorcerousBurst(player, vars.TargetingRange);
         }
     }
 

@@ -84,11 +84,8 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
             // 3. Ausführung - erst NACH erfolgreicher Validierung
             CastSpellProcedure.execute(player, pkt.spellId(), level);
 
-            // 4. Metamagic-Aufräumen — Distant/Twinned Spell wurden bereits beim
-            //    Targeting-Start in SpellCasterHelper konsumiert; alle übrigen
-            //    (noch nicht implementierten) Metamagic-Flags werden hier
-            //    spätestens gelöscht, damit nichts in den nächsten Cast durchsickert.
-            SpellCasterHelper.clearRemainingMetamagicFlags(player);
+            // Targeting spells finish on click; their metamagic flags are cleared in resetTargeting
+            if (!vars.TargetingMode) SpellCasterHelper.clearRemainingMetamagicFlags(player);
         });
     }
 

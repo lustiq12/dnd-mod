@@ -73,7 +73,8 @@ public class AbilityMethods_AlwaysActive {
      */
     private static void handleUnarmoredDefense(ServerPlayer player) {
         final String MOD_ID = "dnd:armor_unarmored_defense";
-        if (!AbilityUtils.hasAbility(player, Ability.UNARMORED_DEFENSE)) {
+        if (!AbilityUtils.hasAbility(player, Ability.UNARMORED_DEFENSE)
+                && !AbilityUtils.hasAbility(player, Ability.DRACONIC_RESILIENCE)) {
             removeArmorMod(player, MOD_ID);
             return;
         }
@@ -86,6 +87,7 @@ public class AbilityMethods_AlwaysActive {
         int bonus = switch (vars.PlayerClass.toLowerCase()) {
             case "barbarian" -> dexMod + mod((int) vars.Constitution);
             case "monk"      -> dexMod + mod((int) vars.Wisdom);
+            case "sorcerer"  -> dexMod + mod((int) vars.Charisma);
             default          -> dexMod;
         };
         applyArmorMod(player, MOD_ID, Math.max(0, bonus));
