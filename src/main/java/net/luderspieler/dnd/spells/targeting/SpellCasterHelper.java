@@ -1,6 +1,9 @@
 package net.luderspieler.dnd.spells.targeting;
 
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
+import net.luderspieler.dnd.Utils.AbilityUtils;
+import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
+import net.luderspieler.dnd.character.AttributeHandler;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.quickwheel.QuickWheelData;
 import net.minecraft.core.particles.ParticleTypes;
@@ -82,7 +85,17 @@ public class SpellCasterHelper {
         var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
         float amount = baseAmount;
         if (AbilityDataUtils.getBool(vars, "INNATE_SORCERY_active")) amount += INNATE_SORCERY_DAMAGE_BONUS;
+        if (AbilityDataUtils.getBool(vars, "TIDES_OF_CHAOS_boost")) amount *= 1.5F;
         return applyEmpoweredSpell(caster, amount);
+    }
+
+    /** Same as above plus the Elemental Affinity bonus when the damage type matches the chosen element. */
+    public static float applyDamageBonuses(ServerPlayer caster, float baseAmount, String damageType) {
+        float amount = applyDamageBonuses(caster, baseAmount);
+        if (!AbilityUtils.hasAbility(caster, Ability.ELEMENTAL_AFFINITY)) return amount;
+        var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
+        if (!damageType.equals(AbilityDataUtils.get(vars, "ElementalAffinityType", ""))) return amount;
+        return amount + Math.max(1, AttributeHandler.getAttributeBonus(caster, "charisma")) * 2.0F;
     }
 
     /** TRANSMUTED_SPELL — consumes the flag; caller swaps to a damage type the target isn't resistant to. */
@@ -106,7 +119,7 @@ public class SpellCasterHelper {
         boolean changed = false;
         for (String key : new String[]{
                 "DISTANT_SPELL_active", "EMPOWERED_SPELL_active", "EXTENDED_SPELL_active",
-                "TRANSMUTED_SPELL_active", "TWINNED_SPELL_active"
+                "TRANSMUTED_SPELL_active", "TWINNED_SPELL_active", "TIDES_OF_CHAOS_boost"
         }) {
             if (AbilityDataUtils.getBool(vars, key)) {
                 AbilityDataUtils.set(vars, key, false);

@@ -143,6 +143,17 @@ public class ChoiceExecutor {
                 }
                 vars.markSyncDirty();
             }
+
+            case "ELEMENTAL_AFFINITY" -> {
+                String type = selectedValue.toUpperCase();
+                if (java.util.List.of("ACID", "COLD", "FIRE", "LIGHTNING", "POISON").contains(type)) {
+                    AbilityDataUtils.set(vars, "ElementalAffinityType", type);
+                    if (player instanceof ServerPlayer sp) {
+                        AbilityUtils.addAbility(sp, Ability.valueOf(type + "_DAMAGE_RESISTANCE"));
+                    }
+                }
+                vars.markSyncDirty();
+            }
         }
     }
 

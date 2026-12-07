@@ -47,6 +47,7 @@ public class AbilityMethods_AlwaysActive {
         // ── Bewegung & Geschwindigkeit ─────────────────────────────────
         handleFastMovement(player);
         handleUnarmoredMovement(player);
+        handleDragonWings(player);
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -164,6 +165,21 @@ public class AbilityMethods_AlwaysActive {
         } else {
             applySpeedMod(player, MOD_ID, 0.030); // +10ft ≈ 0.030 in MC units
         }
+    }
+
+    /** Ends the dragon wings flight once its stored end time has passed, also after a relog. */
+    private static void handleDragonWings(ServerPlayer player) {
+        if (!AbilityUtils.hasAbility(player, Ability.DRAGON_WINGS)) return;
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        String raw = AbilityDataUtils.get(vars, "DRAGON_WINGS_end", "");
+        if (raw.isEmpty()) return;
+        long end;
+        try {
+            end = Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            end = 0;
+        }
+        if (player.level().getGameTime() >= end) AbilityMethods_PlayerTriggered.stopDragonWings(player);
     }
 
     /**

@@ -12,6 +12,7 @@ import static net.luderspieler.dnd.spells.SpellCasters.*;
  */
 public class CastSpellProcedure {
 
+
     public static void execute(ServerPlayer player, String spellId, int level) {
         if (spellId == null || spellId.isBlank()) return;
 

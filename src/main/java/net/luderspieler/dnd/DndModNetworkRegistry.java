@@ -12,10 +12,7 @@ import net.luderspieler.dnd.npc.network.CloseNpcDialogPacket;
 import net.luderspieler.dnd.npc.network.EndNpcDialogPacket;
 import net.luderspieler.dnd.npc.network.OpenNpcDialogPacket;
 import net.luderspieler.dnd.quickwheel.QuickSlotAssignPacket;
-import net.luderspieler.dnd.rests.ApplyLongRestPacket;
-import net.luderspieler.dnd.rests.BeginRestPacket;
-import net.luderspieler.dnd.rests.BeginShortRestPacket;
-import net.luderspieler.dnd.rests.OpenLongRestManagementPacket;
+import net.luderspieler.dnd.rests.*;
 import net.luderspieler.dnd.spells.CastSpellPacket;
 import net.luderspieler.dnd.spells.PrepareSpellsPacket;
 import net.neoforged.bus.api.IEventBus;
@@ -99,6 +96,11 @@ public class DndModNetworkRegistry {
                 BeginShortRestPacket::handle);
 
         reg.playToServer(
+                SpendHitDicePacket.TYPE,
+                SpendHitDicePacket.CODEC,
+                SpendHitDicePacket::handle);
+
+        reg.playToServer(
                 CoinBagScrollPacket.TYPE,
                 CoinBagScrollPacket.CODEC,
                 CoinBagScrollPacket::handle);
@@ -119,6 +121,12 @@ public class DndModNetworkRegistry {
                 OpenLongRestManagementPacket.TYPE,
                 OpenLongRestManagementPacket.CODEC,
                 OpenLongRestManagementPacket::handle);
+
+        reg.playToClient(
+                OpenHitDicePacket.TYPE,
+                OpenHitDicePacket.CODEC,
+                OpenHitDicePacket::handle);
+
         reg.playToClient(
                 OpenNpcDialogPacket.TYPE,
                 OpenNpcDialogPacket.CODEC,

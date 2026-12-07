@@ -148,7 +148,12 @@ public class AbilityDefinitionRegistry {
                 Ability.STORMS_THUNDER,
                 Ability.ADRENALINE_RUSH,
                 Ability.UNDYING_SENTINEL,
-                Ability.SEARING_VENGEANCE
+                Ability.SEARING_VENGEANCE,
+                Ability.DRAGON_WINGS,
+                Ability.DRAGON_COMPANION,
+                Ability.TIDES_OF_CHAOS,
+                Ability.BEND_LUCK,
+                Ability.TAMED_SURGE
         );
 
         selfTriggered(

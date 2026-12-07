@@ -92,6 +92,12 @@ public class ChoiceUpdateSystem {
             needed.add("DRACONIC_ANCESTRY");
         }
 
+        // DRACONIC SORCERY: Elemental Affinity on level 6
+        if ("Draconic Sorcery".equals(vars.PlayerSubclass) && level >= 6
+                && !hasMadeChoice(vars.ChoicesMade, "ELEMENTAL_AFFINITY")) {
+            needed.add("ELEMENTAL_AFFINITY");
+        }
+
         vars.ChoicesNeeded = String.join(",", needed);
         vars.markSyncDirty();
     }

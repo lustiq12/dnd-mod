@@ -23,12 +23,16 @@ public class SubclassAbilityRegistry {
         // ── SORCERER ─────────────────────────────────────────────────────────
         SUBCLASS_ABILITIES.put("draconic_sorcery", new LinkedHashMap<>() {{
             put(3,  List.of(Ability.DRACONIC_RESILIENCE));
-            // put(6,  List.of(Ability.ELEMENTAL_AFFINITY));   // TODO
-            // put(14, List.of(Ability.DRAGON_WINGS));         // TODO
+            put(6,  List.of(Ability.ELEMENTAL_AFFINITY));
+            put(14, List.of(Ability.DRAGON_WINGS));
+            put(18, List.of(Ability.DRAGON_COMPANION));
         }});
 
         SUBCLASS_ABILITIES.put("wild_magic", new LinkedHashMap<>() {{
-            put(3, List.of(Ability.WILD_MAGIC_SURGE));
+            put(3,  List.of(Ability.WILD_MAGIC_SURGE, Ability.TIDES_OF_CHAOS));
+            put(6,  List.of(Ability.BEND_LUCK));
+            put(14, List.of(Ability.CONTROLLED_CHAOS));
+            put(18, List.of(Ability.TAMED_SURGE));
         }});
 
         // aberrant_sorcery / clockwork_sorcery → TODO (keine Ability-Enum-Werte noch)

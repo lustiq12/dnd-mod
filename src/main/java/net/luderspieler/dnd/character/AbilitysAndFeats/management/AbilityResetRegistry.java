@@ -4,6 +4,7 @@ import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.resources.ResourceManager;
+import net.luderspieler.dnd.rests.HitDice;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Set;
@@ -72,101 +73,57 @@ public class AbilityResetRegistry {
             Ability.RELENTLESS_RAGE,
             Ability.UNDYING_SENTINEL,
             Ability.SORCEROUS_RESTORATION,
-            Ability.SEARING_VENGEANCE
+            Ability.SEARING_VENGEANCE,
+            Ability.DRAGON_WINGS,
+            Ability.DRAGON_COMPANION,
+            Ability.TIDES_OF_CHAOS,
+            Ability.TAMED_SURGE
 
     );
 
-    // ── RESET METHODEN ─────────────────────────────────────────────────
-
-    /**
-     * Füllt alle SHORT_REST_RESET-Abilities auf.
-     * Wird auch von resetOnLongRest() aufgerufen.
-     */
-    public static void resetOnShortRest(ServerPlayer player) {
-        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        boolean changed = false;
-        int level = (int) vars.PlayerLevel;
-
-        // Standard Short Rest Resets
-        for (Ability ability : SHORT_REST_RESET) {
-            if (!AbilityUtils.hasAbility(player, ability)) continue;
-            int max = getMaxUses(player, ability, vars);
-            if (max > 0) {
-                AbilityDataUtils.set(vars, ability.name() + "_uses", max);
-                changed = true;
-            }
-        }
-
-        // Bard Level 5+: Font of Inspiration → BI lädt auch bei Short Rest auf
-        if (level >= 5 && AbilityUtils.hasAbility(player, Ability.BARDIC_INSPIRATION)) {
-            int max = getMaxUses(player, Ability.BARDIC_INSPIRATION, vars);
-            if (max > 0) {
-                AbilityDataUtils.set(vars, Ability.BARDIC_INSPIRATION.name() + "_uses", max);
-                changed = true;
-            }
-        }
-
-        // 2024 Spezialregel: RAGE und SECOND_WIND erhalten genau +1 Ladung bei Short Rest
-        for (Ability ability : java.util.List.of(Ability.RAGE, Ability.SECOND_WIND)) {
-            if (!AbilityUtils.hasAbility(player, ability)) continue;
-            int max = getMaxUses(player, ability, vars);
-            int current = AbilityDataUtils.getInt(vars, ability.name() + "_uses", 0);
-            if (current < max) {
-                AbilityDataUtils.set(vars, ability.name() + "_uses", current + 1);
-                changed = true;
-            }
-        }
-
-        if (changed) vars.markSyncDirty();
+    /** Data key that holds the remaining charges of an ability; pool abilities use the key their pool reads. */
+    public static String usesKey(Ability ability) {
+        return switch (ability) {
+            case FOCUS_POINTS -> "FOCUS_POINTS_remaining";
+            case CHANNEL_DIVINITY_PALADIN -> "CHANNEL_DIVINITY_PAL_uses";
+            case LAY_ON_HANDS -> "LAY_ON_HANDS_pool";
+            case FONT_OF_MAGIC -> "SORCERY_POINTS";
+            default -> ability.name() + "_uses";
+        };
     }
 
-    /**
-     * Füllt alle LONG_REST_RESET-Abilities auf.
-     * Ruft anschließend resetOnShortRest() auf (Long Rest schließt Short Rest ein).
-     */
+    // ── RESET METHODEN ─────────────────────────────────────────────────
+
+    /** Single entry point for everything a short rest restores. */
+    public static void resetOnShortRest(ServerPlayer player) {
+        ResourceManager.resetForShortRest(player);
+    }
+
+    /** Single entry point for everything a long rest restores; includes the short rest. */
     public static void resetOnLongRest(ServerPlayer player) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        boolean changed = false;
 
         for (Ability ability : LONG_REST_RESET) {
             if (!AbilityUtils.hasAbility(player, ability)) continue;
             int max = getMaxUses(player, ability, vars);
-            if (max > 0) {
-                AbilityDataUtils.set(vars, ability.name() + "_uses", max);
-                changed = true;
-            }
+            if (max > 0) AbilityDataUtils.set(vars, usesKey(ability), max);
         }
 
-        // Aktiv/Readied-Flags des letzten Kampfes löschen
+        // Clear active and readied flags of the last fight
         var map = AbilityDataUtils.parse(vars.AbilityData);
         map.entrySet().removeIf(e -> {
             String k = e.getKey();
             return k.endsWith("_active")
                     || k.endsWith("_readied")
                     || k.equals("RelentlessEndurance_used")
-                    || k.equals("RAGE_active")
-                    || k.equals("RECKLESS_active")
-                    || k.equals("BRUTAL_STRIKE_readied")
-                    || k.equals("ACTION_SURGE_active")
-                    || k.equals("CUNNING_STRIKE_readied")
-                    || k.equals("DEVIOUS_STRIKES_readied")
-                    || k.equals("SMITE_readied")
-                    || k.equals("RADIANT_SMITE_readied")
-                    || k.equals("SACRED_WEAPON_active")
-                    || k.equals("TACTICAL_MIND_readied")
-                    || k.equals("TACTICAL_MASTER_readied")
-                    || k.equals("INDOMITABLE_readied")
-                    || k.equals("STEADY_AIM_active")
-                    || k.equals("PEERLESS_SKILL_readied")
-                    || k.equals("METAMAGIC_readied")
                     || k.equals("RELENTLESS_RAGE_used_this_rage");
         });
         vars.AbilityData = serializeMap(map);
 
-        if (changed) vars.markSyncDirty();
-
-        // A long rest includes everything a short rest restores
-        ResourceManager.resetForShortRest(player);
+        ResourceManager.resetForLongRest(player);
+        resetOnShortRest(player);
+        HitDice.reset(player);
+        vars.markSyncDirty();
     }
 
     // ── MAX USES ──────────────────────────────────────────────────────
@@ -220,6 +177,7 @@ public class AbilityResetRegistry {
 
             // ── SORCERER ─────────────────────────────────────────────
             case INNATE_SORCERY -> 2;
+            case FONT_OF_MAGIC -> level;
 
             // ── WARLOCK ──────────────────────────────────────────────
             case MAGICAL_CUNNING -> 1;
@@ -251,6 +209,7 @@ public class AbilityResetRegistry {
             case RELENTLESS_ENDURANCE, UNDYING_SENTINEL, SEARING_VENGEANCE -> 1;
             case RELENTLESS_RAGE -> 2;
             case SORCEROUS_RESTORATION -> 1;
+            case DRAGON_WINGS, DRAGON_COMPANION, TIDES_OF_CHAOS, TAMED_SURGE -> 1;
 
             default -> -1; // keine Ladungs-Verwaltung
         };

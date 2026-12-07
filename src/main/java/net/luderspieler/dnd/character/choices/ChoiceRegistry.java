@@ -138,6 +138,8 @@ public class ChoiceRegistry {
                     "Black Dragon", "Blue Dragon", "Brass Dragon", "Bronze Dragon", "Copper Dragon",
                     "Gold Dragon", "Green Dragon", "Red Dragon", "Silver Dragon", "White Dragon");
 
+            case "ELEMENTAL_AFFINITY" -> List.of("Acid", "Cold", "Fire", "Lightning", "Poison");
+
             default -> List.of("No options defined for: " + choiceId);
         };
     }

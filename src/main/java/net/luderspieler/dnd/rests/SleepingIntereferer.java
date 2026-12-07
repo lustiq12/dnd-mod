@@ -3,6 +3,7 @@ package net.luderspieler.dnd.rests;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
+import net.luderspieler.dnd.character.AbilitysAndFeats.management.AbilityResetRegistry;
 import net.luderspieler.dnd.character.definition.ClassDefinition;
 import net.luderspieler.dnd.character.registrys.ClassRegistry;
 import net.luderspieler.dnd.network.DndModVariables;
@@ -98,8 +99,8 @@ public class SleepingIntereferer {
         // 2. Full HP.
         player.setHealth(player.getMaxHealth());
 
-        // 3. All ability charges + flag cleanup.
-        ResourceManager.resetForLongRest(player);
+        // 3. All ability charges, pools, hit dice and flag cleanup.
+        AbilityResetRegistry.resetOnLongRest(player);
 
         // 4. Resourceful (Human 2024) — Heroic Inspiration.
         if (AbilityUtils.hasAbility(player, Ability.RESOURCEFUL)) {

@@ -3,12 +3,14 @@ package net.luderspieler.dnd.character.AbilitysAndFeats;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
+import net.luderspieler.dnd.companion.CompanionHelper;
 import net.luderspieler.dnd.init.DndModDamageTypes;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.spells.AreaTargeting;
+import net.luderspieler.dnd.spells.WildMagic;
 import net.luderspieler.dnd.spells.targeting.SpellCasterHelper;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -150,6 +152,11 @@ public class AbilityMethods_PlayerTriggered {
             // subAction = "CAREFUL_SPELL" … "TWINNED_SPELL"
             case METAMAGIC               -> activateMetamagic(player, subAction);
             case ARCANE_APOTHEOSIS       -> activateArcaneApotheosis(player);
+            case DRAGON_WINGS            -> activateDragonWings(player);
+            case DRAGON_COMPANION        -> activateDragonCompanion(player);
+            case TIDES_OF_CHAOS          -> activateTidesOfChaos(player);
+            case BEND_LUCK               -> activateBendLuck(player);
+            case TAMED_SURGE             -> activateTamedSurge(player, subAction);
 
             // ── WARLOCK ──────────────────────────────────────────────────
             case MAGICAL_CUNNING         -> activateMagicalCunning(player);
@@ -1195,6 +1202,82 @@ public class AbilityMethods_PlayerTriggered {
             return false; // Nur aktiv während Innate Sorcery
         }
         setFlag(player, "ARCANE_APOTHEOSIS_active", true);
+        return true;
+    }
+
+    /** DRAGON_WINGS (Draconic Sorcery 14) — fly for 1 hour; activating again dismisses the wings. */
+    private static boolean activateDragonWings(ServerPlayer player) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        if (!AbilityDataUtils.get(vars, "DRAGON_WINGS_end", "").isEmpty()) {
+            stopDragonWings(player);
+            return true;
+        }
+        if (hasUse(player, "DRAGON_WINGS_uses", 1)) {
+            consumeUse(player, "DRAGON_WINGS_uses", 1);
+        } else if (!ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, 3)) {
+            return false;
+        }
+        AbilityDataUtils.set(vars, "DRAGON_WINGS_end", String.valueOf(player.level().getGameTime() + 12000));
+        vars.markSyncDirty();
+        player.getAbilities().mayfly = true;
+        player.onUpdateAbilities();
+        return true;
+    }
+
+    public static void stopDragonWings(ServerPlayer player) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        AbilityDataUtils.remove(vars, "DRAGON_WINGS_end");
+        vars.markSyncDirty();
+        if (player.isCreative() || player.isSpectator()) return;
+        player.getAbilities().mayfly = false;
+        player.getAbilities().flying = false;
+        player.onUpdateAbilities();
+    }
+
+    /** DRAGON_COMPANION (Draconic Sorcery 18) — free Summon Dragon once per long rest, 1 minute without concentration. */
+    private static boolean activateDragonCompanion(ServerPlayer player) {
+        if (!hasUse(player, "DRAGON_COMPANION_uses", 1)) return false;
+        consumeUse(player, "DRAGON_COMPANION_uses", 1);
+        CompanionHelper.spawnTemporaryHusk(player, 1200);
+        return true;
+    }
+
+    /** TIDES_OF_CHAOS (Wild Magic 3) — the next slot spell is boosted and always surges. */
+    private static boolean activateTidesOfChaos(ServerPlayer player) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        if (AbilityDataUtils.getBool(vars, "TIDES_OF_CHAOS_active")) return false;
+        if (!hasUse(player, "TIDES_OF_CHAOS_uses", 1)) return false;
+        consumeUse(player, "TIDES_OF_CHAOS_uses", 1);
+        setFlag(player, "TIDES_OF_CHAOS_active", true);
+        player.displayClientMessage(Component.literal("§5Tides of Chaos: your next spell will surge!"), true);
+        return true;
+    }
+
+    /** BEND_LUCK (Wild Magic 6) — 1 Sorcery Point halves the next hit you take. */
+    private static boolean activateBendLuck(ServerPlayer player) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        if (AbilityDataUtils.getBool(vars, "BEND_LUCK_readied")) return false;
+        if (!ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, 1)) return false;
+        setFlag(player, "BEND_LUCK_readied", true);
+        player.displayClientMessage(Component.literal("§5Bend Luck readied!"), true);
+        return true;
+    }
+
+    /** TAMED_SURGE (Wild Magic 18) — pick the surge effect of the next slot spell, once per long rest. */
+    private static boolean activateTamedSurge(ServerPlayer player, String subAction) {
+        WildMagic.Effect effect = WildMagic.Effect.fromKey(subAction);
+        if (effect == null) return false;
+
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        // Changing a pending choice does not cost another use
+        boolean pending = !AbilityDataUtils.get(vars, "TAMED_SURGE_choice", "").isEmpty();
+        if (!pending) {
+            if (!hasUse(player, "TAMED_SURGE_uses", 1)) return false;
+            consumeUse(player, "TAMED_SURGE_uses", 1);
+        }
+        AbilityDataUtils.set(vars, "TAMED_SURGE_choice", effect.name());
+        vars.markSyncDirty();
+        player.displayClientMessage(Component.literal("§5Tamed Surge: " + effect.displayName() + " readied!"), true);
         return true;
     }
 

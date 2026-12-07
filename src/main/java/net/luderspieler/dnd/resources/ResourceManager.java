@@ -240,21 +240,11 @@ public class ResourceManager {
     //  RESETS (nur Server) — Aufruf via SleepingInterferer
     // ══════════════════════════════════════════════════════════════════
 
-    /**
-     * Füllt alle Long-Rest-Pools auf Maximum auf.
-     * Aufruf in SleepingInterferer nach AbilityResetRegistry.resetOnLongRest().
-     */
+    /** Refills every pool the player has. Short-rest pools are included. */
     public static void resetForLongRest(ServerPlayer player) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
         for (ResourcePool pool : ResourcePool.values()) {
-            if (SHORT_REST_ONLY.contains(pool)) continue; // Short-Rest-Pools werden separat behandelt
-            int max = getMax(player, pool);
-            if (max > 0) {
-                AbilityDataUtils.set(vars, pool.dataKey, max);
-            }
-        }
-        // Short-Rest-Pools ebenfalls bei Long Rest auffüllen (Long Rest ⊇ Short Rest)
-        for (ResourcePool pool : SHORT_REST_ONLY) {
+            if (!AbilityUtils.hasAbility(player, pool.requiresAbility)) continue;
             int max = getMax(player, pool);
             if (max > 0) AbilityDataUtils.set(vars, pool.dataKey, max);
         }

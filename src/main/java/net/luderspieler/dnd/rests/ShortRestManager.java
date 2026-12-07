@@ -3,6 +3,7 @@ package net.luderspieler.dnd.rests;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
+import net.luderspieler.dnd.character.AbilitysAndFeats.management.AbilityResetRegistry;
 import net.luderspieler.dnd.combat.CombatState;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.knockout.KnockoutManager;
@@ -13,10 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /** Server-side short rest: the player is stunned for REST_TICKS; damage or sneaking cancels it. */
 public final class ShortRestManager {
@@ -24,6 +24,8 @@ public final class ShortRestManager {
     public static final int REST_TICKS = 600;
 
     private static final Map<UUID, Long> REST_END = new HashMap<>();
+
+    private static final Set<UUID> HIT_DICE_PENDING = new HashSet<>();
 
     private ShortRestManager() {
     }
@@ -41,6 +43,7 @@ public final class ShortRestManager {
             return;
         }
 
+        HIT_DICE_PENDING.remove(player.getUUID());
         REST_END.put(player.getUUID(), player.level().getGameTime() + REST_TICKS);
         player.addEffect(new MobEffectInstance(DndModMobEffects.STUNNED, REST_TICKS + 20, 0, false, false));
         player.displayClientMessage(Component.literal("§eResting... sneak to cancel."), true);
@@ -80,6 +83,7 @@ public final class ShortRestManager {
 
     public static void clear(UUID player) {
         REST_END.remove(player);
+        HIT_DICE_PENDING.remove(player);
     }
 
     private static void cancel(ServerPlayer player, String message) {
@@ -90,9 +94,20 @@ public final class ShortRestManager {
 
     private static void finish(ServerPlayer player) {
         player.removeEffect(DndModMobEffects.STUNNED);
-        ResourceManager.resetForShortRest(player);
+        AbilityResetRegistry.resetOnShortRest(player);
         applySorcerousRestoration(player);
         player.displayClientMessage(Component.literal("§aYour short rest is complete!"), false);
+
+        if (HitDice.current(player) > 0) {
+            HIT_DICE_PENDING.add(player.getUUID());
+            PacketDistributor.sendToPlayer(player,
+                    new OpenHitDicePacket(HitDice.current(player), HitDice.healPerDie(player)));
+        }
+    }
+
+    /** True once per finished short rest, so the spend packet cannot be replayed. */
+    public static boolean consumeHitDicePending(ServerPlayer player) {
+        return HIT_DICE_PENDING.remove(player.getUUID());
     }
 
     /** SORCEROUS_RESTORATION (Sorcerer 5) — regain up to half the level in Sorcery Points, once per long rest. */

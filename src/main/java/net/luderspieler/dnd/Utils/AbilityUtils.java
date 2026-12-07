@@ -50,10 +50,9 @@ public class AbilityUtils {
         abilities.add(ability);
         vars.Abilities = listToString(abilities);
 
-        // ── _uses sofort initialisieren ───────────────────────────────
         int maxUses = AbilityResetRegistry.getMaxUses(player, ability, vars);
         if (maxUses > 0) {
-            AbilityDataUtils.set(vars, ability.name() + "_uses", maxUses);
+            AbilityDataUtils.set(vars, AbilityResetRegistry.usesKey(ability), maxUses);
         }
 
         vars.markSyncDirty();

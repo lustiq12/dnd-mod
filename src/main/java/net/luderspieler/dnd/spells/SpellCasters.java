@@ -51,7 +51,7 @@ public class SpellCasters {
     public static void castAcidSplash(ServerPlayer p) { /* Implement Logic */ }
     public static void castChillTouch(ServerPlayer caster, LivingEntity target) {
         Level level = target.level();
-        target.hurt(caster.damageSources().source(DndModDamageTypes.COLD, caster), SpellCasterHelper.applyDamageBonuses(caster, 10.0F));
+        target.hurt(caster.damageSources().source(DndModDamageTypes.COLD, caster), SpellCasterHelper.applyDamageBonuses(caster, 10.0F, "COLD"));
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1.0F, 1.0F);
         caster.playSound(SoundEvents.PLAYER_HURT_FREEZE, 1.0F, 1.0F);
@@ -190,7 +190,7 @@ public class SpellCasters {
         int dice = playerLevel >= 17 ? 4 : playerLevel >= 11 ? 3 : playerLevel >= 5 ? 2 : 1;
         // Max rolls: every d8 is an 8, so the explosion adds the full spellcasting modifier in extra d8s
         int extraDice = Math.max(0, AttributeHandler.getSpellCastingModifier(caster));
-        float damage = SpellCasterHelper.applyDamageBonuses(caster, (dice + extraDice) * 8 * 2.0F);
+        float damage = SpellCasterHelper.applyDamageBonuses(caster, (dice + extraDice) * 8 * 2.0F, type);
 
         target.hurt(caster.damageSources().source(damageType, caster), damage);
         level.sendParticles(particle, target.getX(), target.getY(0.5), target.getZ(), 15, 0.3, 0.3, 0.3, 0.05);
@@ -596,7 +596,7 @@ public class SpellCasters {
             for (LivingEntity target : targets) {
                 // Prüft den kürzesten Abstand von 'point' zu irgendeinem Punkt der Hitbox
                 if (!hitEntities.contains(target) && target.getBoundingBox().distanceToSqr(point) <= radius * radius) {
-                    target.hurt(lightningDamage, SpellCasterHelper.applyDamageBonuses(p, 48.0f));
+                    target.hurt(lightningDamage, SpellCasterHelper.applyDamageBonuses(p, 48.0f, "LIGHTNING"));
                     hitEntities.add(target);
                 }
             }

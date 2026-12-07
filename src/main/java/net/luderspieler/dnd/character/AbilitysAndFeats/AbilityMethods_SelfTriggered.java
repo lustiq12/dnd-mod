@@ -109,10 +109,20 @@ public class AbilityMethods_SelfTriggered {
         handleEvasion(player, event);
         handleLucky(player, event);
         handleStonesEnduranceProc(player, event);
-
+        handleBendLuck(player, event);
 
         GeneralDamageHandling.handle(player, event);
 
+    }
+
+    /** BEND_LUCK (Wild Magic 6) — halves the next hit from an entity. */
+    private void handleBendLuck(ServerPlayer player, LivingIncomingDamageEvent event) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        if (!AbilityDataUtils.getBool(vars, "BEND_LUCK_readied")) return;
+        if (event.getSource().getEntity() == null || event.getAmount() <= 0) return;
+        event.setAmount(event.getAmount() / 2.0f);
+        AbilityDataUtils.set(vars, "BEND_LUCK_readied", false);
+        vars.markSyncDirty();
     }
 
     /**

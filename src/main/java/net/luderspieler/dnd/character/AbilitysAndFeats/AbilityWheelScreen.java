@@ -10,6 +10,7 @@ import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.quickwheel.QuickSlotPopup;
 import net.luderspieler.dnd.quickwheel.QuickWheelData;
 import net.luderspieler.dnd.resources.ResourceManager;
+import net.luderspieler.dnd.spells.WildMagic;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -35,7 +36,7 @@ public class AbilityWheelScreen extends Screen {
     private static final List<String> TRANSMUTE_TYPES = List.of("ACID", "COLD", "FIRE", "LIGHTNING", "POISON", "THUNDER");
     private static int transmuteIndex = 0;
 
-    private enum Stage { ABILITY_SELECT, FOCUS_SPEND, SORCERY_SPEND, METAMAGIC_SELECT }
+    private enum Stage { ABILITY_SELECT, FOCUS_SPEND, SORCERY_SPEND, METAMAGIC_SELECT, TAMED_SURGE_SELECT }
 
     /** A selectable action within a sub-wheel. minLevel gates the option by player level. */
     private record SubAction(String name, String detail, int cost, int minLevel,
@@ -64,6 +65,11 @@ public class AbilityWheelScreen extends Screen {
             new SubAction("Spell Slot 5", "7 SP → 5th-level slot", 7, 9,
                     ResourceManager.ResourcePool.SORCERY_POINTS, "SLOT_5")
     );
+
+    private static final List<SubAction> TAMED_SURGE_ACTIONS = java.util.Arrays.stream(WildMagic.Effect.values())
+            .map(e -> new SubAction(e.displayName(), e.description(), 0, 18,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, e.name()))
+            .toList();
 
     /** Slot to SP (reverse direction); built dynamically since it depends on current slots. Grades 6-9 can't convert. */
     private List<SubAction> getSlotToSpActions(net.minecraft.world.entity.player.Player player) {
@@ -164,6 +170,10 @@ public class AbilityWheelScreen extends Screen {
                             "Metamagic", generalConfigs.WHEEL_SP_IDLE, generalConfigs.WHEEL_SP_HOVER);
                 }
             }
+
+            case TAMED_SURGE_SELECT -> renderSubWheel(g, mouseX, mouseY, TAMED_SURGE_ACTIONS,
+                    ResourceManager.ResourcePool.SORCERY_POINTS,
+                    "Tamed Surge", generalConfigs.WHEEL_SP_IDLE, generalConfigs.WHEEL_SP_HOVER);
         }
 
         super.render(g, mouseX, mouseY, partial);
@@ -357,6 +367,8 @@ public class AbilityWheelScreen extends Screen {
                             p != null ? getMetamagicActions(p) : List.of(),
                             Ability.METAMAGIC);
                 }
+
+                case TAMED_SURGE_SELECT -> handleSubWheelClick(dist, TAMED_SURGE_ACTIONS, Ability.TAMED_SURGE);
             }
         }
         return super.mouseClicked(mx, my, btn);
@@ -373,6 +385,7 @@ public class AbilityWheelScreen extends Screen {
             if      (chosen == Ability.FOCUS_POINTS) stage = Stage.FOCUS_SPEND;
             else if (chosen == Ability.FONT_OF_MAGIC) stage = Stage.SORCERY_SPEND;
             else if (chosen == Ability.METAMAGIC)     stage = Stage.METAMAGIC_SELECT;
+            else if (chosen == Ability.TAMED_SURGE)   stage = Stage.TAMED_SURGE_SELECT;
             else if (hasShiftDown()) {
                 this.minecraft.setScreen(new QuickSlotPopup(this, QuickWheelData.RING_ABILITY, chosen.name(), 0, ""));
             } else {
