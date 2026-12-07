@@ -40,15 +40,16 @@ public class SpellEvents {
                             new AABB(hitPos.x - radius, hitPos.y - radius, hitPos.z - radius,
                                     hitPos.x + radius, hitPos.y + radius, hitPos.z + radius));
 
+                    String damageType = nbt.getString("spell_damage_type").orElse("FIRE");
+                    float spellDamage = nbt.getFloat("spell_damage").orElse(48.0F);
+
                     for (LivingEntity target : targets) {
                         // 3. Schadensberechnung
                         // wir nutzen die DamageSource des Projektils oder des Schützen.
                         Entity owner = fireball.getOwner();
 
-                        target.hurt(world.damageSources().fireball(fireball, owner), 48.0F);
-
-                        // Optional: Ziel in Brand setzen
-                        target.setRemainingFireTicks(100);
+                        target.hurt(world.damageSources().source(SpellCasters.damageKey(damageType), fireball, owner), spellDamage);
+                        if (damageType.equals("FIRE")) target.setRemainingFireTicks(100);
                     }
 
                     // 4. Visuelle Effekte (Explosion ohne Blockschaden)
@@ -61,6 +62,20 @@ public class SpellEvents {
                     }
 
                     // 5. Projektil entfernen
+                    fireball.discard();
+                }
+
+                else if ("FIRE_BOLT".equals(spellName)) {
+                    event.setCanceled(true);
+                    if (event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult entityHit) {
+                        if (entityHit.getEntity() == fireball.getOwner()) return;
+                        if (entityHit.getEntity() instanceof LivingEntity target) {
+                            String damageType = nbt.getString("spell_damage_type").orElse("FIRE");
+                            target.hurt(world.damageSources().source(SpellCasters.damageKey(damageType), fireball, fireball.getOwner()),
+                                    nbt.getFloat("spell_damage").orElse(0.0F));
+                            if (damageType.equals("FIRE")) target.setRemainingFireTicks(100);
+                        }
+                    }
                     fireball.discard();
                 }
             }
@@ -82,8 +97,9 @@ public class SpellEvents {
                         if (entityHit.getEntity() instanceof LivingEntity target) {
                             Entity owner = arrow.getOwner();
 
-                            // 8 Schaden verursachen
-                            target.hurt(world.damageSources().thrown(arrow, owner), 8.0F);
+                            String damageType = nbt.getString("spell_damage_type").orElse("COLD");
+                            target.hurt(world.damageSources().source(SpellCasters.damageKey(damageType), arrow, owner),
+                                    nbt.getFloat("spell_damage").orElse(16.0F));
 
                             // Slowness I (Level 0) für 100 Ticks hinzufügen
                             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(

@@ -48,6 +48,7 @@ public class AbilityMethods_AlwaysActive {
         handleFastMovement(player);
         handleUnarmoredMovement(player);
         handleDragonWings(player);
+        handleSpellFlight(player);
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -203,6 +204,29 @@ public class AbilityMethods_AlwaysActive {
                     : level >= 6  ? 0.045
                       : 0.030;
         applySpeedMod(player, MOD_ID, bonus);
+    }
+
+    /** Ends flight granted by the Fly spell once its stored end time has passed. */
+    private static void handleSpellFlight(ServerPlayer player) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        String raw = AbilityDataUtils.get(vars, "SPELL_FLY_end", "");
+        if (raw.isEmpty()) return;
+        long end;
+        try {
+            end = Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            end = 0;
+        }
+        if (player.level().getGameTime() < end) return;
+
+        AbilityDataUtils.remove(vars, "SPELL_FLY_end");
+        vars.markSyncDirty();
+        // Dragon Wings keep their own flight
+        if (!AbilityDataUtils.get(vars, "DRAGON_WINGS_end", "").isEmpty()) return;
+        if (player.isCreative() || player.isSpectator()) return;
+        player.getAbilities().mayfly = false;
+        player.getAbilities().flying = false;
+        player.onUpdateAbilities();
     }
 
     // ══════════════════════════════════════════════════════════════════

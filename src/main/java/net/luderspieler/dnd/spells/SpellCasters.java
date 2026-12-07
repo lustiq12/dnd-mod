@@ -1,5 +1,7 @@
 package net.luderspieler.dnd.spells;
 
+import net.luderspieler.dnd.DndMod;
+import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.character.AttributeHandler;
 import net.luderspieler.dnd.init.DndModDamageTypes;
 import net.luderspieler.dnd.init.DndModMobEffects;
@@ -8,7 +10,9 @@ import net.luderspieler.dnd.spells.targeting.SpellCasterHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -21,6 +25,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -33,19 +39,39 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @SuppressWarnings("unused")
 public class SpellCasters {
 
     public static final Set<String> FINISHED_SPELLS = Set.of(
             "CURE_WOUNDS", "HEALING_WORD", "RESTORATION", "AID", "INFLICT_WOUNDS",
-            "BLIGHT", "HOLD_PERSON", "BESTOW_CURSE","THUNDERWAVE", "FIRE_BOLT",
+            "BLIGHT", "HOLD_PERSON", "BESTOW_CURSE", "THUNDERWAVE", "FIRE_BOLT",
             "FIREBALL", "FALSE_LIFE", "FEATHER_FALL", "MAGE_ARMOR", "MIND_SPIKE",
             "MENDING", "CHILL_TOUCH", "WATER_BREATHING", "LEVITATE", "LIGHT",
-            "RAY_OF_FROST", "LIGHTNING_BOLT","GREATER_INVISIBILITY","HEAL", "THORN_WHIP","SORCEROUS_BURST"
+            "RAY_OF_FROST", "LIGHTNING_BOLT", "GREATER_INVISIBILITY", "HEAL", "THORN_WHIP",
+            "SORCEROUS_BURST",
+            "SHOCKING_GRASP", "POISON_SPRAY", "MAGIC_MISSILE", "BURNING_HANDS", "CHROMATIC_ORB",
+            "SCORCHING_RAY", "CONE_OF_COLD", "CHAIN_LIGHTNING", "DISINTEGRATE", "METEOR_SWARM",
+            "POWER_WORD_KILL", "SHIELD", "INVISIBILITY", "HASTE", "FLY", "MIRROR_IMAGE",
+            "MISTY_STEP", "DIMENSION_DOOR", "SLOW", "ICE_STORM", "WALL_OF_FIRE", "TELEKINESIS"
     );
+
+    public static ResourceKey<DamageType> damageKey(String type) {
+        return switch (type) {
+            case "ACID"        -> DndModDamageTypes.ACID;
+            case "COLD"        -> DndModDamageTypes.COLD;
+            case "FIRE"        -> DndModDamageTypes.FIRE;
+            case "LIGHTNING"   -> DndModDamageTypes.LIGHTNING;
+            case "POISON"      -> DndModDamageTypes.POISON;
+            case "PSYCHIC"     -> DndModDamageTypes.PSYCHIC;
+            case "THUNDER"     -> DndModDamageTypes.THUNDER;
+            case "NECROTIC"    -> DndModDamageTypes.NECROTIC;
+            case "RADIANT"     -> DndModDamageTypes.RADIANT;
+            case "BLUDGEONING" -> DndModDamageTypes.BLUDGEONING;
+            default            -> DndModDamageTypes.FORCE;
+        };
+    }
 
     // --- Cantrips ---
     public static void castAcidSplash(ServerPlayer p) { /* Implement Logic */ }
@@ -63,6 +89,8 @@ public class SpellCasters {
     public static void castElementalism(ServerPlayer p) { /* Implement Logic */ }
     public static void castFireBolt(ServerPlayer caster, double range) {
         if (caster.level().isClientSide()) return;
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "FIRE");
+        float damage = SpellCasterHelper.applyDamageBonuses(caster, cantripDice(caster) * 10 * 2.0F, type);
 
         Vec3 lookVec = caster.getViewVector(1.0F);
         double speed = 5.0;
@@ -83,6 +111,9 @@ public class SpellCasters {
         nbt.putDouble("spell_start_x", x);
         nbt.putDouble("spell_start_y", y);
         nbt.putDouble("spell_start_z", z);
+        nbt.putString("spell_name", "FIRE_BOLT");
+        nbt.putFloat("spell_damage", damage);
+        nbt.putString("spell_damage_type", type);
 
         caster.level().addFreshEntity(fireball);
 
@@ -116,7 +147,15 @@ public class SpellCasters {
     }
     public static void castMessage(ServerPlayer p) { /* Implement Logic */ }
     public static void castMinorIllusion(ServerPlayer p) { /* Implement Logic */ }
-    public static void castPoisonSpray(ServerPlayer p) { /* Implement Logic */ }
+    public static void castPoisonSpray(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "POISON");
+        // Constitution save: damage x 2/3
+        hurtTyped(caster, target, type, cantripDice(caster) * 12 * 2.0F * (2.0F / 3.0F));
+        if (caster.level() instanceof ServerLevel level) {
+            spawnTrail(level, caster.getEyePosition().subtract(0, 0.15, 0), target.getBoundingBox().getCenter(), particleFor(type));
+        }
+    }
     public static void castPrestidigitation(ServerPlayer p) { /* Implement Logic */ }
     public static void castProduceFlame(ServerPlayer p) { /* Implement Logic */ }
     public static void castRayOfFrost(ServerPlayer caster, double range) {
@@ -146,6 +185,9 @@ public class SpellCasters {
         nbt.putDouble("spell_start_y", y);
         nbt.putDouble("spell_start_z", z);
         nbt.putString("spell_name", "RAY_OF_FROST");
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "COLD");
+        nbt.putFloat("spell_damage", SpellCasterHelper.applyDamageBonuses(caster, cantripDice(caster) * 8 * 2.0F, type));
+        nbt.putString("spell_damage_type", type);
 
         caster.level().addFreshEntity(arrow);
 
@@ -155,7 +197,16 @@ public class SpellCasters {
     public static void castResistance(ServerPlayer p) { /* Implement Logic */ }
     public static void castSacredFlame(ServerPlayer p) { /* Implement Logic */ }
     public static void castShillelagh(ServerPlayer p) { /* Implement Logic */ }
-    public static void castShockingGrasp(ServerPlayer p) { /* Implement Logic */ }
+    public static void castShockingGrasp(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "LIGHTNING");
+        hurtTyped(caster, target, type, cantripDice(caster) * 8 * 2.0F);
+        if (caster.level() instanceof ServerLevel level) {
+            level.sendParticles(particleFor(type), target.getX(), target.getY(0.5), target.getZ(), 15, 0.3, 0.3, 0.3, 0.05);
+            level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                    SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.6F, 1.5F);
+        }
+    }
     public static void castSorcerousBurst(ServerPlayer caster, double range) {
         if (caster.level().isClientSide()) return;
         ServerLevel level = caster.level();
@@ -339,9 +390,21 @@ public class SpellCasters {
     public static void castAnimalFriendship(ServerPlayer p) { /* Implement Logic */ }
     public static void castBane(ServerPlayer p) { /* Implement Logic */ }
     public static void castBless(ServerPlayer p) { /* Implement Logic */ }
-    public static void castBurningHands(ServerPlayer p) { /* Implement Logic */ }
+    public static void castBurningHands(ServerPlayer p) {
+        // Dexterity save: damage x 2/3
+        castCone(p, "FIRE", 5.0, 3 * 6 * 2.0F * (2.0F / 3.0F));
+    }
     public static void castCharmPerson(ServerPlayer p) { /* Implement Logic */ }
-    public static void castChromaticOrb(ServerPlayer p) { /* Implement Logic */ }
+    public static void castChromaticOrb(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        String chosen = SpellChoices.getActive(caster);
+        if (chosen.isEmpty()) return;
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, chosen);
+        hurtTyped(caster, target, type, 3 * 8 * 2.0F);
+        if (caster.level() instanceof ServerLevel level) {
+            spawnTrail(level, caster.getEyePosition().subtract(0, 0.15, 0), target.getBoundingBox().getCenter(), particleFor(type));
+        }
+    }
     public static void castColorSpray(ServerPlayer p) { /* Implement Logic */ }
     public static void castCommand(ServerPlayer p) { /* Implement Logic */ }
     public static void castComprehendLanguages(ServerPlayer p) { /* Implement Logic */ }
@@ -397,13 +460,31 @@ public class SpellCasters {
     public static void castMageArmor(ServerPlayer p) {
         p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 24000, 0));
     }
-    public static void castMagicMissile(ServerPlayer p) { /* Implement Logic */ }
+    public static void castMagicMissile(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        // 3 darts of 1d4+1 force, max roll, doubled
+        hurtTyped(caster, target, "FORCE", 3 * 5 * 2.0F);
+        if (caster.level() instanceof ServerLevel level) {
+            Vec3 from = caster.getEyePosition().subtract(0, 0.15, 0);
+            Vec3 center = target.getBoundingBox().getCenter();
+            for (int i = 0; i < 3; i++) {
+                Vec3 offset = new Vec3((level.random.nextDouble() - 0.5) * 0.6,
+                        (level.random.nextDouble() - 0.5) * 0.6, (level.random.nextDouble() - 0.5) * 0.6);
+                spawnTrail(level, from, center.add(offset), ParticleTypes.END_ROD);
+            }
+        }
+    }
     public static void castProtectionFromEvilAndGood(ServerPlayer p) { /* Implement Logic */ }
     public static void castPurifyFoodAndDrink(ServerPlayer p) { /* Implement Logic */ }
     public static void castRayOfSickness(ServerPlayer p) { /* Implement Logic */ }
     public static void castSanctuary(ServerPlayer p) { /* Implement Logic */ }
     public static void castSearingSmite(ServerPlayer p) { /* Implement Logic */ }
-    public static void castShield(ServerPlayer p) { /* Implement Logic */ }
+    public static void castShield(ServerPlayer p) {
+        applyTimedArmor(p, "dnd:spell_shield", 5.0, 200);
+        if (p.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 0.7, 0.5, 0.1);
+        }
+    }
     public static void castShieldOfFaith(ServerPlayer p) { /* Implement Logic */ }
     public static void castSilentImage(ServerPlayer p) { /* Implement Logic */ }
     public static void castSleep(ServerPlayer p) { /* Implement Logic */ }
@@ -480,8 +561,16 @@ public class SpellCasters {
     public static void castMindSpike(ServerPlayer caster, LivingEntity target) {
         target.hurt(caster.damageSources().source(DndModDamageTypes.PSYCHIC), SpellCasterHelper.applyDamageBonuses(caster, 16.0F));
     }
-    public static void castMirrorImage(ServerPlayer p) { /* Logic */ }
-    public static void castMistyStep(ServerPlayer p) { /* Logic */ }
+    public static void castMirrorImage(ServerPlayer p) {
+        var vars = p.getData(DndModVariables.PLAYER_VARIABLES);
+        AbilityDataUtils.set(vars, "MIRROR_IMAGE_charges", 3);
+        AbilityDataUtils.set(vars, "MIRROR_IMAGE_end", (int) p.level().getGameTime() + SpellCasterHelper.applyExtendedSpell(p, 1200));
+        vars.markSyncDirty();
+        p.displayClientMessage(Component.literal("§bThree mirror images appear!"), true);
+    }
+    public static void castMistyStep(ServerPlayer p) {
+        teleportToLook(p, 10.0);
+    }
     public static void castMoonbeam(ServerPlayer p) { /* Logic */ }
     public static void castPassWithoutTrace(ServerPlayer p) { /* Logic */ }
     public static void castPhantalmalForce(ServerPlayer p) { /* Logic */ }
@@ -489,7 +578,25 @@ public class SpellCasters {
     public static void castProtectionFromPoison(ServerPlayer p) { /* Logic */ }
     public static void castRayOfEnfeeblement(ServerPlayer p) { /* Logic */ }
     public static void castRopeTrick(ServerPlayer p) { /* Logic */ }
-    public static void castScorchingRay(ServerPlayer p) { /* Logic */ }
+    public static void castScorchingRay(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "FIRE");
+        // 3 rays of 2d6, max roll, doubled
+        hurtTyped(caster, target, type, 3 * 12 * 2.0F);
+        if (type.equals("FIRE")) target.setRemainingFireTicks(60);
+        if (caster.level() instanceof ServerLevel level) {
+            Vec3 from = caster.getEyePosition().subtract(0, 0.15, 0);
+            Vec3 center = target.getBoundingBox().getCenter();
+            for (int i = 0; i < 3; i++) {
+                Vec3 offset = new Vec3(0, (i - 1) * 0.3, 0);
+                spawnTrail(level, from, center.add(offset), particleFor(type));
+            }
+        }
+    }
+    public static void castInvisibility(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        target.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, SpellCasterHelper.applyExtendedSpell(caster, 12000), 0));
+    }
     public static void castSeeInvisibility(ServerPlayer p) { /* Logic */ }
     public static void castShatter(ServerPlayer p) { /* Logic */ }
     public static void castShiningSmite(ServerPlayer p) { /* Logic */ }
@@ -541,16 +648,36 @@ public class SpellCasters {
         nbt.putDouble("spell_start_y", y);
         nbt.putDouble("spell_start_z", z);
         nbt.putString("spell_name", "FIREBALL");
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "FIRE");
+        nbt.putFloat("spell_damage", SpellCasterHelper.applyDamageBonuses(caster, 48.0F, type));
+        nbt.putString("spell_damage_type", type);
 
         caster.level().addFreshEntity(fireball);
 
         caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
                 SoundEvents.GHAST_SHOOT, SoundSource.PLAYERS, 2.0f, 0.8f);
     }
-    public static void castFly(ServerPlayer p) { /* Logic */ }
+    public static void castFly(ServerPlayer caster, LivingEntity target) {
+        if (!(target instanceof ServerPlayer flyer)) {
+            caster.displayClientMessage(Component.literal("§cOnly players can be given flight."), true);
+            return;
+        }
+        var vars = flyer.getData(DndModVariables.PLAYER_VARIABLES);
+        long end = flyer.level().getGameTime() + SpellCasterHelper.applyExtendedSpell(caster, 6000);
+        AbilityDataUtils.set(vars, "SPELL_FLY_end", String.valueOf(end));
+        vars.markSyncDirty();
+        flyer.getAbilities().mayfly = true;
+        flyer.onUpdateAbilities();
+    }
     public static void castGaseousForm(ServerPlayer p) { /* Logic */ }
     public static void castGlyphOfWarding(ServerPlayer p) { /* Logic */ }
-    public static void castHaste(ServerPlayer p) { /* Logic */ }
+    public static void castHaste(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        int ticks = SpellCasterHelper.applyExtendedSpell(caster, 1200);
+        target.addEffect(new MobEffectInstance(MobEffects.SPEED, ticks, 4));
+        target.addEffect(new MobEffectInstance(MobEffects.HASTE, ticks, 1));
+        applyTimedArmor(target, "dnd:spell_haste", 2.0, ticks);
+    }
     public static void castHypnoticPattern(ServerPlayer p) { /* Logic */ }
     public static void castLightningBolt(ServerPlayer p) {
         Level level = p.level();
@@ -614,7 +741,12 @@ public class SpellCasters {
     public static void castRevivify(ServerPlayer p) { /* Logic */ }
     public static void castSending(ServerPlayer p) { /* Logic */ }
     public static void castSleetStorm(ServerPlayer p) { /* Logic */ }
-    public static void castSlow(ServerPlayer p) { /* Logic */ }
+    public static void castSlow(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        int ticks = SpellCasterHelper.applyExtendedSpell(caster, 1200);
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 2));
+        applyTimedArmor(target, "dnd:spell_slow", -2.0, ticks);
+    }
     public static void castSpeakWithDead(ServerPlayer p) { /* Logic */ }
     public static void castSpeakWithPlants(ServerPlayer p) { /* Logic */ }
     public static void castSpiritGuardians(ServerPlayer p) { /* Logic */ }
@@ -643,7 +775,9 @@ public class SpellCasters {
     public static void castConjureWoodlandBeings(ServerPlayer p) { /* Logic */ }
     public static void castControlWater(ServerPlayer p) { /* Logic */ }
     public static void castDeathWard(ServerPlayer p) { /* Logic */ }
-    public static void castDimensionDoor(ServerPlayer p) { /* Logic */ }
+    public static void castDimensionDoor(ServerPlayer p) {
+        teleportToLook(p, 150.0);
+    }
     public static void castDivination(ServerPlayer p) { /* Logic */ }
     public static void castDominateBeast(ServerPlayer p) { /* Logic */ }
     public static void castFabricate(ServerPlayer p) { /* Logic */ }
@@ -656,7 +790,28 @@ public class SpellCasters {
     }
     public static void castGuardianOfFaith(ServerPlayer p) { /* Logic */ }
     public static void castHallucinatoryTerrain(ServerPlayer p) { /* Logic */ }
-    public static void castIceStorm(ServerPlayer p) { /* Logic */ }
+    public static void castIceStorm(ServerPlayer caster, BlockPos center) {
+        if (!(caster.level() instanceof ServerLevel level)) return;
+        Vec3 c = Vec3.atCenterOf(center);
+        double radius = 6.5;
+        // Dexterity save: damage x 2/3; 2d10 bludgeoning and 4d6 cold at max
+        float blunt = 2 * 10 * 2.0F * (2.0F / 3.0F);
+        float cold = 4 * 6 * 2.0F * (2.0F / 3.0F);
+        String coldType = SpellCasterHelper.applyTransmutedSpell(caster, "COLD");
+
+        AABB area = new AABB(c, c).inflate(radius, 4, radius);
+        var targets = level.getEntitiesOfClass(LivingEntity.class, area,
+                e -> e != caster && e.isAlive() && Math.hypot(e.getX() - c.x, e.getZ() - c.z) <= radius);
+        for (LivingEntity t : targets) {
+            hurtTyped(caster, t, "BLUDGEONING", blunt);
+            // Both hits land in the same tick, so the damage immunity must be reset in between
+            t.invulnerableTime = 0;
+            hurtTyped(caster, t, coldType, cold);
+            t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
+        }
+        level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y + 4, c.z, 250, radius / 2, 2.0, radius / 2, 0.1);
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 2.0F, 0.7F);
+    }
     public static void castLocateCreature(ServerPlayer p) { /* Logic */ }
     public static void castPhantasmalKiller(ServerPlayer p) { /* Logic */ }
     public static void castPolymorph(ServerPlayer p) { /* Logic */ }
@@ -666,7 +821,16 @@ public class SpellCasters {
     public static void castStoneskin(ServerPlayer p) { /* Logic */ }
     public static void castStoneShape(ServerPlayer p) { /* Logic */ }
     public static void castVitriolicSphere(ServerPlayer p) { /* Logic */ }
-    public static void castWallOfFire(ServerPlayer p) { /* Logic */ }
+    public static void castWallOfFire(ServerPlayer caster, BlockPos base) {
+        Vec3 look = caster.getViewVector(1.0F);
+        Vec3 side = new Vec3(-look.z, 0, look.x);
+        side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 mid = Vec3.atBottomCenterOf(base);
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "FIRE");
+        // 5d8 fire at max, Dexterity save: damage x 2/3; 1 minute
+        float damage = 5 * 8 * 2.0F * (2.0F / 3.0F);
+        tickWall(caster.level(), caster, mid.add(side.scale(-10)), mid.add(side.scale(10)), type, damage, 1200, new HashMap<>());
+    }
 
     // --- Grade 5 ---
     public static void castAnimateObjects(ServerPlayer p) { /* Logic */ }
@@ -676,7 +840,10 @@ public class SpellCasters {
     public static void castCloudkill(ServerPlayer p) { /* Logic */ }
     public static void castCommune(ServerPlayer p) { /* Logic */ }
     public static void castCommuneWithNature(ServerPlayer p) { /* Logic */ }
-    public static void castConeOfCold(ServerPlayer p) { /* Logic */ }
+    public static void castConeOfCold(ServerPlayer p) {
+        // Constitution save: damage x 2/3
+        castCone(p, "COLD", 20.0, 8 * 8 * 2.0F * (2.0F / 3.0F));
+    }
     public static void castConjureElemental(ServerPlayer p) { /* Logic */ }
     public static void castContactOtherPlane(ServerPlayer p) { /* Logic */ }
     public static void castContagion(ServerPlayer p) { /* Logic */ }
@@ -701,7 +868,12 @@ public class SpellCasters {
     public static void castScrying(ServerPlayer p) { /* Logic */ }
     public static void castSeeming(ServerPlayer p) { /* Logic */ }
     public static void castSummonDragon(ServerPlayer p) { /* Logic */ }
-    public static void castTelekinesis(ServerPlayer p) { /* Logic */ }
+    public static void castTelekinesis(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        Vec3 push = caster.getViewVector(1.0F).scale(1.6).add(0, 0.5, 0);
+        target.push(push.x, push.y, push.z);
+        target.hurtMarked = true;
+    }
     public static void castTelepathicBond(ServerPlayer p) { /* Logic */ }
     public static void castTeleportationCircle(ServerPlayer p) { /* Logic */ }
     public static void castTreeStride(ServerPlayer p) { /* Logic */ }
@@ -710,12 +882,42 @@ public class SpellCasters {
 
     // --- Grade 6 ---
     public static void castBladeBarrier(ServerPlayer p) { /* Logic */ }
-    public static void castChainLightning(ServerPlayer p) { /* Logic */ }
+    public static void castChainLightning(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        String type = SpellCasterHelper.applyTransmutedSpell(caster, "LIGHTNING");
+        // 10d8 at max, Dexterity save: damage x 2/3
+        float damage = 10 * 8 * 2.0F * (2.0F / 3.0F);
+        hurtTyped(caster, target, type, damage);
+
+        ParticleOptions particle = particleFor(type);
+        Vec3 from = caster.getEyePosition().subtract(0, 0.15, 0);
+        Vec3 center = target.getBoundingBox().getCenter();
+        if (caster.level() instanceof ServerLevel level) spawnTrail(level, from, center, particle);
+
+        var others = new java.util.ArrayList<>(target.level().getEntitiesOfClass(LivingEntity.class,
+                target.getBoundingBox().inflate(10.0), e -> e != caster && e != target && e.isAlive()));
+        others.sort(Comparator.comparingDouble(e -> e.distanceToSqr(target)));
+        for (int i = 0; i < Math.min(3, others.size()); i++) {
+            LivingEntity next = others.get(i);
+            hurtTyped(caster, next, type, damage);
+            if (caster.level() instanceof ServerLevel level) {
+                spawnTrail(level, center, next.getBoundingBox().getCenter(), particle);
+            }
+        }
+    }
     public static void castCircleOfDeath(ServerPlayer p) { /* Logic */ }
     public static void castConjureFey(ServerPlayer p) { /* Logic */ }
     public static void castContingency(ServerPlayer p) { /* Logic */ }
     public static void castCreateUndead(ServerPlayer p) { /* Logic */ }
-    public static void castDisintegrate(ServerPlayer p) { /* Logic */ }
+    public static void castDisintegrate(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        // 10d6+40 force at max, Dexterity save: damage x 2/3
+        hurtTyped(caster, target, "FORCE", (10 * 6 + 40) * 2.0F * (2.0F / 3.0F));
+        if (caster.level() instanceof ServerLevel level) {
+            spawnTrail(level, caster.getEyePosition().subtract(0, 0.15, 0), target.getBoundingBox().getCenter(), ParticleTypes.END_ROD);
+            level.sendParticles(ParticleTypes.POOF, target.getX(), target.getY(0.5), target.getZ(), 30, 0.3, 0.5, 0.3, 0.05);
+        }
+    }
     public static void castEyebite(ServerPlayer p) { /* Logic */ }
     public static void castFindThePath(ServerPlayer p) { /* Logic */ }
     public static void castFleshToStone(ServerPlayer p) { /* Logic */ }
@@ -792,9 +994,51 @@ public class SpellCasters {
     public static void castGate(ServerPlayer p) { /* Logic */ }
     public static void castImprisonment(ServerPlayer p) { /* Logic */ }
     public static void castMassHeal(ServerPlayer p) { /* Logic */ }
-    public static void castMeteorSwarm(ServerPlayer p) { /* Logic */ }
+    public static void castMeteorSwarm(ServerPlayer caster, BlockPos center) {
+        if (!(caster.level() instanceof ServerLevel level)) return;
+        String fireType = SpellCasterHelper.applyTransmutedSpell(caster, "FIRE");
+        // 20d6 fire and 20d6 bludgeoning at max, Dexterity save: damage x 2/3
+        float damage = 20 * 6 * 2.0F * (2.0F / 3.0F);
+        java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
+        Vec3 middle = Vec3.atCenterOf(center);
+
+        for (int i = 0; i < 4; i++) {
+            Vec3 point = i == 0 ? middle : middle.add(
+                    (level.random.nextDouble() - 0.5) * 16, 0, (level.random.nextDouble() - 0.5) * 16);
+            DndMod.queueServerWork(i * 8, () -> meteorImpact(level, caster, point, fireType, damage, hit));
+        }
+    }
+
+    private static void meteorImpact(ServerLevel level, ServerPlayer caster, Vec3 point, String fireType,
+                                     float damage, java.util.Set<LivingEntity> hit) {
+        AABB area = new AABB(point, point).inflate(13.0);
+        var targets = level.getEntitiesOfClass(LivingEntity.class, area,
+                e -> e != caster && e.isAlive() && e.position().distanceTo(point) <= 13.0);
+        for (LivingEntity e : targets) {
+            // Each creature is only hit once, even when several meteors cover it
+            if (!hit.add(e)) continue;
+            hurtTyped(caster, e, fireType, damage);
+            e.invulnerableTime = 0;
+            hurtTyped(caster, e, "BLUDGEONING", damage);
+            e.setRemainingFireTicks(100);
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, point.x, point.y, point.z, 3, 2.0, 1.0, 2.0, 0);
+        level.sendParticles(ParticleTypes.FLAME, point.x, point.y, point.z, 200, 4.0, 1.0, 4.0, 0.1);
+        level.playSound(null, point.x, point.y, point.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 4.0F, 0.6F);
+    }
     public static void castPowerWordHeal(ServerPlayer p) { /* Logic */ }
-    public static void castPowerWordKill(ServerPlayer p) { /* Logic */ }
+    public static void castPowerWordKill(ServerPlayer caster, LivingEntity target) {
+        if (target == null) return;
+        // 100 hit points in D&D equal 200 Minecraft HP
+        if (target.getHealth() > 200.0F) {
+            caster.displayClientMessage(Component.literal("§cThe target has too many hit points."), true);
+            return;
+        }
+        target.hurt(caster.damageSources().genericKill(), Float.MAX_VALUE);
+        if (caster.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(), target.getY(0.5), target.getZ(), 30, 0.3, 0.5, 0.3, 0.05);
+        }
+    }
     public static void castPrismaticWall(ServerPlayer p) { /* Logic */ }
     public static void castShapechange(ServerPlayer p) { /* Logic */ }
     public static void castStormOfVengeance(ServerPlayer p) { /* Logic */ }
@@ -803,4 +1047,123 @@ public class SpellCasters {
     public static void castTrueResurrection(ServerPlayer p) { /* Logic */ }
     public static void castWeird(ServerPlayer p) { /* Logic */ }
     public static void castWish(ServerPlayer p) { /* Logic */ }
+
+    private static ParticleOptions particleFor(String type) {
+        ParticleOptions particle = burstParticle(type);
+        return particle != null ? particle : ParticleTypes.CRIT;
+    }
+
+    /** Cantrip damage dice by character level: 1, 2 at level 5, 3 at 11, 4 at 17. */
+    private static int cantripDice(ServerPlayer p) {
+        int level = (int) p.getData(DndModVariables.PLAYER_VARIABLES).PlayerLevel;
+        return level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1;
+    }
+
+    private static void hurtTyped(ServerPlayer caster, LivingEntity target, String type, float base) {
+        target.hurt(caster.damageSources().source(damageKey(type), caster),
+                SpellCasterHelper.applyDamageBonuses(caster, base, type));
+    }
+
+    private static void spawnTrail(ServerLevel level, Vec3 from, Vec3 to, ParticleOptions particle) {
+        Vec3 line = to.subtract(from);
+        double length = line.length();
+        if (length < 0.1) return;
+        Vec3 dir = line.scale(1.0 / length);
+        for (double d = 0; d < length; d += 0.5) {
+            Vec3 p = from.add(dir.scale(d));
+            level.sendParticles(particle, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Temporary armor (AC) modifier; transient, so it never survives a relog. */
+    private static void applyTimedArmor(LivingEntity entity, String id, double amount, int ticks) {
+        var inst = entity.getAttribute(Attributes.ARMOR);
+        if (inst == null) return;
+        ResourceLocation loc = ResourceLocation.parse(id);
+        inst.removeModifier(loc);
+        inst.addTransientModifier(new AttributeModifier(loc, amount, AttributeModifier.Operation.ADD_VALUE));
+        entity.getPersistentData().putLong(id + "_end", entity.level().getGameTime() + ticks);
+        DndMod.queueServerWork(ticks, () -> {
+            // A recast extends the end time, so an older timer must not remove the new modifier
+            if (entity.level().getGameTime() < entity.getPersistentData().getLong(id + "_end").orElse(0L)) return;
+            var current = entity.getAttribute(Attributes.ARMOR);
+            if (current != null) current.removeModifier(loc);
+        });
+    }
+
+    private static void castCone(ServerPlayer p, String baseType, double length, float baseDamage) {
+        if (!(p.level() instanceof ServerLevel level)) return;
+        String type = SpellCasterHelper.applyTransmutedSpell(p, baseType);
+        for (LivingEntity t : AreaTargeting.entitiesInCone(p, length, 53.0)) hurtTyped(p, t, type, baseDamage);
+
+        Vec3 look = p.getViewVector(1.0F);
+        Vec3 mouth = p.getEyePosition().add(look.scale(0.5)).subtract(0, 0.15, 0);
+        ParticleOptions particle = particleFor(type);
+        // Dust and item particles ignore the velocity passed to sendParticles
+        if (type.equals("ACID") || type.equals("POISON")) {
+            AreaTargeting.spawnConeParticlesStepped(level, mouth, look, length, 53.0, particle, 40, 8);
+        } else {
+            AreaTargeting.spawnConeParticles(level, mouth, look, 53.0, particle, 150, length * 0.05, length * 0.12);
+        }
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0F, 1.0F);
+    }
+
+    private static boolean teleportToLook(ServerPlayer p, double range) {
+        ServerLevel level = p.level();
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getViewVector(1.0F);
+        HitResult hit = p.pick(range, 0.0f, false);
+        double dist = hit.getType() == HitResult.Type.BLOCK ? eye.distanceTo(hit.getLocation()) - 0.7 : range;
+
+        for (double d = dist; d >= 1.0; d -= 0.5) {
+            Vec3 spot = eye.add(look.scale(d)).subtract(0, p.getEyeHeight(), 0);
+            if (!level.hasChunkAt(BlockPos.containing(spot))) continue;
+            AABB box = p.getBoundingBox().move(spot.x - p.getX(), spot.y - p.getY(), spot.z - p.getZ());
+            if (!level.noCollision(p, box)) continue;
+
+            level.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1, p.getZ(), 30, 0.3, 0.5, 0.3, 0.2);
+            p.connection.teleport(spot.x, spot.y, spot.z, p.getYRot(), p.getXRot());
+            level.sendParticles(ParticleTypes.PORTAL, spot.x, spot.y + 1, spot.z, 30, 0.3, 0.5, 0.3, 0.2);
+            level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+            return true;
+        }
+        p.displayClientMessage(Component.literal("§cNo space to teleport to."), true);
+        return false;
+    }
+
+    private static void tickWall(ServerLevel level, ServerPlayer caster, Vec3 a, Vec3 b, String type,
+                                 float damage, int ticksLeft, Map<UUID, Long> lastHit) {
+        long now = level.getGameTime();
+        Vec3 line = b.subtract(a);
+        int columns = Math.max(1, (int) line.length());
+        for (int i = 0; i <= columns; i++) {
+            Vec3 p = a.add(line.scale((double) i / columns));
+            for (int h = 0; h < 4; h++) {
+                level.sendParticles(ParticleTypes.FLAME, p.x, p.y + h * 1.5, p.z, 2, 0.2, 0.3, 0.2, 0.01);
+            }
+        }
+
+        AABB box = new AABB(a.x, a.y - 1, a.z, b.x, a.y + 6, b.z).inflate(1.5, 0, 1.5);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, x -> x != caster && x.isAlive())) {
+            if (e.getY() > a.y + 6 || e.getY() < a.y - 1) continue;
+            if (distanceToSegment2D(e.getX(), e.getZ(), a, b) > 1.3) continue;
+            Long last = lastHit.get(e.getUUID());
+            if (last != null && now - last < 100) continue;
+            lastHit.put(e.getUUID(), now);
+            hurtTyped(caster, e, type, damage);
+            if (type.equals("FIRE")) e.setRemainingFireTicks(60);
+        }
+
+        if (ticksLeft > 10) {
+            DndMod.queueServerWork(10, () -> tickWall(level, caster, a, b, type, damage, ticksLeft - 10, lastHit));
+        }
+    }
+
+    private static double distanceToSegment2D(double px, double pz, Vec3 a, Vec3 b) {
+        double dx = b.x - a.x;
+        double dz = b.z - a.z;
+        double lenSq = dx * dx + dz * dz;
+        double t = lenSq == 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / lenSq));
+        return Math.hypot(px - (a.x + t * dx), pz - (a.z + t * dz));
+    }
 }

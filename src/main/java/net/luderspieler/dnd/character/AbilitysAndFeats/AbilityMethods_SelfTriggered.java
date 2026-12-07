@@ -7,6 +7,7 @@ import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -105,6 +106,7 @@ public class AbilityMethods_SelfTriggered {
     @SubscribeEvent
     public void onIncomingDamage(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (handleMirrorImage(player, event)) return;
         handleUncannyDodge(player, event);
         handleEvasion(player, event);
         handleLucky(player, event);
@@ -113,6 +115,25 @@ public class AbilityMethods_SelfTriggered {
 
         GeneralDamageHandling.handle(player, event);
 
+    }
+
+    /** Mirror Image: each image absorbs one hit from an entity while the spell lasts. */
+    private boolean handleMirrorImage(ServerPlayer player, LivingIncomingDamageEvent event) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        int charges = AbilityDataUtils.getInt(vars, "MIRROR_IMAGE_charges", 0);
+        if (charges <= 0) return false;
+        if ((int) player.level().getGameTime() >= AbilityDataUtils.getInt(vars, "MIRROR_IMAGE_end", 0)) {
+            AbilityDataUtils.set(vars, "MIRROR_IMAGE_charges", 0);
+            vars.markSyncDirty();
+            return false;
+        }
+        if (event.getSource().getEntity() == null || event.getAmount() <= 0) return false;
+
+        event.setCanceled(true);
+        AbilityDataUtils.set(vars, "MIRROR_IMAGE_charges", charges - 1);
+        vars.markSyncDirty();
+        player.displayClientMessage(Component.literal("§bA mirror image shatters!"), true);
+        return true;
     }
 
     /** BEND_LUCK (Wild Magic 6) — halves the next hit from an entity. */

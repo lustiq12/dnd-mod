@@ -185,12 +185,28 @@ public class TargetingEvents {
             case "HEAL" -> SpellCasters.castHeal(player, target);
             case "THORN_WHIP" -> SpellCasters.castThornWhip(player, target);
             case "SORCEROUS_BURST" -> SpellCasters.castSorcerousBurst(player, vars.TargetingRange);
+            case "SHOCKING_GRASP" -> SpellCasters.castShockingGrasp(player, target);
+            case "POISON_SPRAY" -> SpellCasters.castPoisonSpray(player, target);
+            case "MAGIC_MISSILE" -> SpellCasters.castMagicMissile(player, target);
+            case "CHROMATIC_ORB" -> SpellCasters.castChromaticOrb(player, target);
+            case "SCORCHING_RAY" -> SpellCasters.castScorchingRay(player, target);
+            case "INVISIBILITY" -> SpellCasters.castInvisibility(player, target);
+            case "HASTE" -> SpellCasters.castHaste(player, target);
+            case "FLY" -> SpellCasters.castFly(player, target);
+            case "SLOW" -> SpellCasters.castSlow(player, target);
+            case "TELEKINESIS" -> SpellCasters.castTelekinesis(player, target);
+            case "CHAIN_LIGHTNING" -> SpellCasters.castChainLightning(player, target);
+            case "DISINTEGRATE" -> SpellCasters.castDisintegrate(player, target);
+            case "POWER_WORD_KILL" -> SpellCasters.castPowerWordKill(player, target);
         }
     }
 
     private static void castBlockSpell(ServerPlayer player, String spell, BlockPos clicked, BlockPos adjacent) {
         switch (spell) {
             case "LIGHT" -> SpellCasters.castLight(player, clicked, adjacent);
+            case "ICE_STORM" -> SpellCasters.castIceStorm(player, adjacent);
+            case "WALL_OF_FIRE" -> SpellCasters.castWallOfFire(player, adjacent);
+            case "METEOR_SWARM" -> SpellCasters.castMeteorSwarm(player, adjacent);
         }
     }
 

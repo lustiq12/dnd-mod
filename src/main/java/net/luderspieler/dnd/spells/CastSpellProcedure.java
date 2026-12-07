@@ -31,14 +31,14 @@ public class CastSpellProcedure {
             case "MENDING" -> castMending(player);
             case "MESSAGE" -> castMessage(player);
             case "MINOR_ILLUSION" -> castMinorIllusion(player);
-            case "POISON_SPRAY" -> castPoisonSpray(player);
+            case "POISON_SPRAY" -> SpellCasterHelper.startTargeting(player, 10.0, 1, "POISON_SPRAY");
             case "PRESTIDIGITATION" -> castPrestidigitation(player);
             case "PRODUCE_FLAME" -> castProduceFlame(player);
             case "RAY_OF_FROST" -> SpellCasterHelper.loadSpellForTargeting(player, "RAY_OF_FROST", 18.0);
             case "RESISTANCE" -> castResistance(player);
             case "SACRED_FLAME" -> castSacredFlame(player);
             case "SHILLELAGH" -> castShillelagh(player);
-            case "SHOCKING_GRASP" -> castShockingGrasp(player);
+            case "SHOCKING_GRASP" -> SpellCasterHelper.startTargeting(player, 2.0, 1, "SHOCKING_GRASP");
             case "SORCEROUS_BURST" -> SpellCasterHelper.loadSpellForTargeting(player, "SORCEROUS_BURST", 36.0);
             case "SPARE_THE_DYING" -> castSpareTheDying(player);
             case "STARRY_WISP" -> castStarryWisp(player);
@@ -54,7 +54,7 @@ public class CastSpellProcedure {
             case "BLESS" -> castBless(player);
             case "BURNING_HANDS" -> castBurningHands(player);
             case "CHARM_PERSON" -> castCharmPerson(player);
-            case "CHROMATIC_ORB" -> castChromaticOrb(player);
+            case "CHROMATIC_ORB" -> SpellCasterHelper.startTargeting(player, 30.0, 1, "CHROMATIC_ORB");
             case "COLOR_SPRAY" -> castColorSpray(player);
             case "COMMAND" -> castCommand(player);
             case "COMPREHEND_LANGUAGES" -> castComprehendLanguages(player);
@@ -94,7 +94,7 @@ public class CastSpellProcedure {
             case "JUMP" -> castJump(player);
             case "LONGSTRIDER" -> castLongstrider(player);
             case "MAGE_ARMOR" -> castMageArmor(player);
-            case "MAGIC_MISSILE" -> castMagicMissile(player);
+            case "MAGIC_MISSILE" -> SpellCasterHelper.startTargeting(player, 36.0, 1, "MAGIC_MISSILE");
             case "PROTECTION_FROM_EVIL_AND_GOOD" -> castProtectionFromEvilAndGood(player);
             case "PURIFY_FOOD_AND_DRINK" -> castPurifyFoodAndDrink(player);
             case "RAY_OF_SICKNESS" -> castRayOfSickness(player);
@@ -138,7 +138,7 @@ public class CastSpellProcedure {
             case "HEAT_METAL" -> castHeatMetal(player);
             case "HOLD_PERSON" ->
                     SpellCasterHelper.startTargeting(player, 18.0, 1, "HOLD_PERSON");
-            case "INVISIBILITY" -> castInvisibility(player);
+            case "INVISIBILITY" -> SpellCasterHelper.startTargeting(player, 2.0, 1, "INVISIBILITY");
             case "KNOCK" -> castKnock(player);
             case "RESTORATION" ->
                     SpellCasterHelper.startTargeting(player, 2.0, 1, "RESTORATION");
@@ -157,7 +157,7 @@ public class CastSpellProcedure {
             case "PROTECTION_FROM_POISON" -> castProtectionFromPoison(player);
             case "RAY_OF_ENFEEBLEMENT" -> castRayOfEnfeeblement(player);
             case "ROPE_TRICK" -> castRopeTrick(player);
-            case "SCORCHING_RAY" -> castScorchingRay(player);
+            case "SCORCHING_RAY" -> SpellCasterHelper.startTargeting(player, 36.0, 1, "SCORCHING_RAY");
             case "SEE_INVISIBILITY" -> castSeeInvisibility(player);
             case "SHATTER" -> castShatter(player);
             case "SHINING_SMITE" -> castShiningSmite(player);
@@ -185,10 +185,10 @@ public class CastSpellProcedure {
             case "DISPEL_MAGIC" -> castDispelMagic(player);
             case "FEAR" -> castFear(player);
             case "FIREBALL" -> SpellCasterHelper.loadSpellForTargeting(player, "FIREBALL", 45.0);
-            case "FLY" -> castFly(player);
+            case "FLY" -> SpellCasterHelper.startTargeting(player, 2.0, 1, "FLY");
             case "GASEOUS_FORM" -> castGaseousForm(player);
             case "GLYPH_OF_WARDING" -> castGlyphOfWarding(player);
-            case "HASTE" -> castHaste(player);
+            case "HASTE" -> SpellCasterHelper.startTargeting(player, 10.0, 1, "HASTE");
             case "HYPNOTIC_PATTERN" -> castHypnoticPattern(player);
             case "LIGHTNING_BOLT" -> SpellCasterHelper.loadSpellForTargeting(player, "LIGHTNING_BOLT", 18.0);
             case "MAGIC_CIRCLE" -> castMagicCircle(player);
@@ -203,7 +203,7 @@ public class CastSpellProcedure {
             case "REVIVIFY" -> castRevivify(player);
             case "SENDING" -> castSending(player);
             case "SLEET_STORM" -> castSleetStorm(player);
-            case "SLOW" -> castSlow(player);
+            case "SLOW" -> SpellCasterHelper.startTargeting(player, 36.0, 6, "SLOW");
             case "SPEAK_WITH_DEAD" -> castSpeakWithDead(player);
             case "SPEAK_WITH_PLANTS" -> castSpeakWithPlants(player);
             case "SPIRIT_GUARDIANS" -> castSpiritGuardians(player);
@@ -240,7 +240,7 @@ public class CastSpellProcedure {
             case "GREATER_INVISIBILITY" -> SpellCasterHelper.startTargeting(player, 2.0, 1, "GREATER_INVISIBILITY");
             case "GUARDIAN_OF_FAITH" -> castGuardianOfFaith(player);
             case "HALLUCINATORY_TERRAIN" -> castHallucinatoryTerrain(player);
-            case "ICE_STORM" -> castIceStorm(player);
+            case "ICE_STORM" -> SpellCasterHelper.startTargetingBlock(player, 90, "ICE_STORM");
             case "LOCATE_CREATURE" -> castLocateCreature(player);
             case "PHANTASMAL_KILLER" -> castPhantasmalKiller(player);
             case "POLYMORPH" -> castPolymorph(player);
@@ -250,7 +250,7 @@ public class CastSpellProcedure {
             case "STONESKIN" -> castStoneskin(player);
             case "STONE_SHAPE" -> castStoneShape(player);
             case "VITRIOLIC_SPHERE" -> castVitriolicSphere(player);
-            case "WALL_OF_FIRE" -> castWallOfFire(player);
+            case "WALL_OF_FIRE" -> SpellCasterHelper.startTargetingBlock(player, 36, "WALL_OF_FIRE");
 
             // ── Grade 5 ─────────────────────────────────────────
             case "ANIMATE_OBJECTS" -> castAnimateObjects(player);
@@ -285,7 +285,7 @@ public class CastSpellProcedure {
             case "SCRYING" -> castScrying(player);
             case "SEEMING" -> castSeeming(player);
             case "SUMMON_DRAGON" -> castSummonDragon(player);
-            case "TELEKINESIS" -> castTelekinesis(player);
+            case "TELEKINESIS" -> SpellCasterHelper.startTargeting(player, 20.0, 1, "TELEKINESIS");
             case "TELEPATHIC_BOND" -> castTelepathicBond(player);
             case "TELEPORTATION_CIRCLE" -> castTeleportationCircle(player);
             case "TREE_STRIDE" -> castTreeStride(player);
@@ -294,12 +294,12 @@ public class CastSpellProcedure {
 
             // ── Grade 6 ─────────────────────────────────────────
             case "BLADE_BARRIER" -> castBladeBarrier(player);
-            case "CHAIN_LIGHTNING" -> castChainLightning(player);
+            case "CHAIN_LIGHTNING" -> SpellCasterHelper.startTargeting(player, 45.0, 1, "CHAIN_LIGHTNING");
             case "CIRCLE_OF_DEATH" -> castCircleOfDeath(player);
             case "CONJURE_FEY" -> castConjureFey(player);
             case "CONTINGENCY" -> castContingency(player);
             case "CREATE_UNDEAD" -> castCreateUndead(player);
-            case "DISINTEGRATE" -> castDisintegrate(player);
+            case "DISINTEGRATE" -> SpellCasterHelper.startTargeting(player, 20.0, 1, "DISINTEGRATE");
             case "EYEBITE" -> castEyebite(player);
             case "FIND_THE_PATH" -> castFindThePath(player);
             case "FLESH_TO_STONE" -> castFleshToStone(player);
@@ -372,9 +372,9 @@ public class CastSpellProcedure {
             case "GATE" -> castGate(player);
             case "IMPRISONMENT" -> castImprisonment(player);
             case "MASS_HEAL" -> castMassHeal(player);
-            case "METEOR_SWARM" -> castMeteorSwarm(player);
+            case "METEOR_SWARM" -> SpellCasterHelper.startTargetingBlock(player, 100, "METEOR_SWARM");
             case "POWER_WORD_HEAL" -> castPowerWordHeal(player);
-            case "POWER_WORD_KILL" -> castPowerWordKill(player);
+            case "POWER_WORD_KILL" -> SpellCasterHelper.startTargeting(player, 20.0, 1, "POWER_WORD_KILL");
             case "PRISMATIC_WALL" -> castPrismaticWall(player);
             case "SHAPECHANGE" -> castShapechange(player);
             case "STORM_OF_VENGEANCE" -> castStormOfVengeance(player);
