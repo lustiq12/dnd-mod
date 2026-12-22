@@ -7,6 +7,7 @@ import net.luderspieler.dnd.character.AttributeHandler;
 import net.luderspieler.dnd.character.network.CharacterCreationPacket;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +17,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
@@ -246,7 +248,7 @@ public class AbilityMethods_AlwaysActive {
             var hidden = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(20),
                     e -> e != player && e.isInvisible());
             for (LivingEntity e : hidden) {
-                level.sendParticles(player, ParticleTypes.END_ROD, true,
+                level.sendParticles(player, ParticleTypes.END_ROD, false, true,
                         e.getX(), e.getY(0.5), e.getZ(), 6, 0.25, 0.5, 0.25, 0.01);
             }
         }
