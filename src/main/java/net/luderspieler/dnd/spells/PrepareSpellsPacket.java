@@ -1,5 +1,6 @@
 package net.luderspieler.dnd.spells;
 
+import net.luderspieler.dnd.character.registrys.SubclassSpellRegistry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -15,7 +16,6 @@ public record PrepareSpellsPacket(
     public static final Type<PrepareSpellsPacket> TYPE =
             new Type<>(ResourceLocation.parse("dnd:prepare_spells"));
 
-    // Manueller Codec für mehr als 6 Felder
     public static final StreamCodec<FriendlyByteBuf, PrepareSpellsPacket> CODEC = new StreamCodec<>() {
         @Override
         public PrepareSpellsPacket decode(FriendlyByteBuf buf) {
@@ -44,10 +44,8 @@ public record PrepareSpellsPacket(
     public static void handle(final PrepareSpellsPacket data, final IPayloadContext context) {
         context.enqueueWork(() -> {
             var player = context.player();
-            // Zugriff auf die Variablen wie in deinem Beispiel
             net.luderspieler.dnd.network.DndModVariables.PlayerVariables vars = player.getData(net.luderspieler.dnd.network.DndModVariables.PLAYER_VARIABLES);
 
-            // Daten setzen
             vars.PreparedCantrips = data.cantrips;
             vars.PreparedSpellsLVL1 = data.lvl1;
             vars.PreparedSpellsLVL2 = data.lvl2;
@@ -59,7 +57,8 @@ public record PrepareSpellsPacket(
             vars.PreparedSpellsLVL8 = data.lvl8;
             vars.PreparedSpellsLVL9 = data.lvl9;
 
-            // Das ist der entscheidende Teil aus deinem Beispiel:
+            SubclassSpellRegistry.merge(vars);
+
             vars.markSyncDirty();
         });
     }

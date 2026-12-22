@@ -1,5 +1,6 @@
 package net.luderspieler.dnd.spells.targeting;
 
+import net.luderspieler.dnd.character.AbilitysAndFeats.AbilityMethods_PlayerTriggered;
 import net.luderspieler.dnd.network.AirClickPacket;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.spells.SpellCasters;
@@ -198,6 +199,8 @@ public class TargetingEvents {
             case "CHAIN_LIGHTNING" -> SpellCasters.castChainLightning(player, target);
             case "DISINTEGRATE" -> SpellCasters.castDisintegrate(player, target);
             case "POWER_WORD_KILL" -> SpellCasters.castPowerWordKill(player, target);
+            case "RESTORE_BALANCE" -> AbilityMethods_PlayerTriggered.resolveRestoreBalance(player, target);
+            case "BASTION_OF_LAW" -> AbilityMethods_PlayerTriggered.resolveBastionOfLaw(player, target);
         }
     }
 

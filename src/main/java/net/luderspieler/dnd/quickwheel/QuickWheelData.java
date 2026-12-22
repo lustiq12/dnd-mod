@@ -1,6 +1,7 @@
 package net.luderspieler.dnd.quickwheel;
 
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.spells.SpellChoices;
 
 /**
  * Slot storage format for both rings: "id:grade:extra" per slot, slots joined by '|', empty slot = empty string.
@@ -98,5 +99,24 @@ public final class QuickWheelData {
             sb.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1).toLowerCase());
         }
         return sb.toString();
+    }
+
+    /** Display text for a slot: spells show their chosen option, abilities their sub action. */
+    public static String label(String ring, Slot slot) {
+        if (RING_SPELL.equals(ring)) {
+            String name = pretty(slot.id());
+            SpellChoices.Choice choice = SpellChoices.get(slot.id());
+            if (choice == null || slot.extra().isEmpty()) return name;
+            for (SpellChoices.Option option : choice.options()) {
+                if (option.id().equals(slot.extra())) return name + " (" + option.display() + ")";
+            }
+            return name;
+        }
+        if (slot.extra().isEmpty()) return pretty(slot.id());
+        return switch (slot.id()) {
+            case "RESTORE_BALANCE" -> "Restore Balance (" + ("BUFFS".equals(slot.extra()) ? "Strip" : "Cure") + ")";
+            case "BASTION_OF_LAW" -> "Bastion of Law (" + slot.extra().replace("POINTS_", "") + " SP)";
+            default -> pretty(slot.extra());
+        };
     }
 }

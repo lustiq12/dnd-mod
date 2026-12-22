@@ -36,6 +36,19 @@ public class SpellCasterHelper {
     //  nicht versehentlich auf den nächsten Zauber durchschlägt.
     // ══════════════════════════════════════════════════════════════════
 
+
+    /** Entity targeting for abilities: metamagic stays untouched. */
+    public static void startAbilityTargeting(ServerPlayer player, double range, int amount, String actionName) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        vars.TargetingMode = true;
+        vars.TargetingModeType = "ENTITY";
+        vars.TargetingRange = range;
+        vars.TargetingAmount = (double) amount;
+        vars.TargetingSpell = actionName;
+        vars.targetUUIDS = "";
+        vars.markSyncDirty();
+    }
+
     /** DISTANT_SPELL — Reichweite verdoppeln (oder Touch → 30ft, hier vereinfacht: ×2). */
     private static double applyDistantSpell(ServerPlayer player, double baseRange) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);

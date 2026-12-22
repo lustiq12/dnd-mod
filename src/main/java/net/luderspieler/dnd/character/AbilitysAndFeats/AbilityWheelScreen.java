@@ -36,11 +36,19 @@ public class AbilityWheelScreen extends Screen {
     private static final List<String> TRANSMUTE_TYPES = List.of("ACID", "COLD", "FIRE", "LIGHTNING", "POISON", "THUNDER");
     private static int transmuteIndex = 0;
 
-    private enum Stage { ABILITY_SELECT, FOCUS_SPEND, SORCERY_SPEND, METAMAGIC_SELECT, TAMED_SURGE_SELECT }
+    private enum Stage { ABILITY_SELECT, FOCUS_SPEND, SORCERY_SPEND, METAMAGIC_SELECT, TAMED_SURGE_SELECT,
+        RESTORE_BALANCE_SELECT, BASTION_SELECT, REVELATION_SELECT }
 
     /** A selectable action within a sub-wheel. minLevel gates the option by player level. */
     private record SubAction(String name, String detail, int cost, int minLevel,
                              ResourceManager.ResourcePool pool, String actionKey) {}
+
+    private static final List<String> RESTORE_MODES = List.of("DEBUFFS", "BUFFS");
+    private static int restoreModeIndex = 0;
+
+    private static String restoreModeLabel() {
+        return "BUFFS".equals(RESTORE_MODES.get(restoreModeIndex)) ? "Strip" : "Cure";
+    }
 
     // ── Focus Point actions (Monk, 2024 PHB) ─────────────────────────
     private static final List<SubAction> FOCUS_ACTIONS = List.of(
@@ -64,6 +72,29 @@ public class AbilityWheelScreen extends Screen {
                     ResourceManager.ResourcePool.SORCERY_POINTS, "SLOT_4"),
             new SubAction("Spell Slot 5", "7 SP → 5th-level slot", 7, 9,
                     ResourceManager.ResourcePool.SORCERY_POINTS, "SLOT_5")
+    );
+
+    private static final List<SubAction> RESTORE_BALANCE_ACTIONS = List.of(
+            new SubAction("Cure", "Remove all harmful effects from a creature", 0, 3,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, "DEBUFFS"),
+            new SubAction("Strip", "Remove all beneficial effects from a creature", 0, 3,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, "BUFFS")
+    );
+
+    private static final List<SubAction> BASTION_ACTIONS = java.util.stream.IntStream.rangeClosed(1, 5)
+            .mapToObj(n -> new SubAction("Ward " + n, n + " SP: absorbs " + n * 8 + " hearts", n, 6,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, "POINTS_" + n))
+            .toList();
+
+    private static final List<SubAction> REVELATION_ACTIONS = List.of(
+            new SubAction("Aquatic", "Swim fast and breathe underwater", 1, 14,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, "AQUATIC"),
+            new SubAction("Flight", "Fly and hover", 1, 14,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, "FLIGHT"),
+            new SubAction("See Invisible", "Outline invisible creatures nearby", 1, 14,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, "SEE_INVISIBLE"),
+            new SubAction("Wormlike", "Squeeze through tiny gaps and slip free of grabs", 1, 14,
+                    ResourceManager.ResourcePool.SORCERY_POINTS, "WORMLIKE")
     );
 
     private static final List<SubAction> TAMED_SURGE_ACTIONS = java.util.Arrays.stream(WildMagic.Effect.values())
@@ -174,6 +205,16 @@ public class AbilityWheelScreen extends Screen {
             case TAMED_SURGE_SELECT -> renderSubWheel(g, mouseX, mouseY, TAMED_SURGE_ACTIONS,
                     ResourceManager.ResourcePool.SORCERY_POINTS,
                     "Tamed Surge", generalConfigs.WHEEL_SP_IDLE, generalConfigs.WHEEL_SP_HOVER);
+
+            case RESTORE_BALANCE_SELECT -> renderSubWheel(g, mouseX, mouseY, RESTORE_BALANCE_ACTIONS,
+                    ResourceManager.ResourcePool.SORCERY_POINTS,
+                    "Restore Balance", generalConfigs.WHEEL_SP_IDLE, generalConfigs.WHEEL_SP_HOVER);
+            case BASTION_SELECT -> renderSubWheel(g, mouseX, mouseY, BASTION_ACTIONS,
+                    ResourceManager.ResourcePool.SORCERY_POINTS,
+                    "Bastion of Law", generalConfigs.WHEEL_SP_IDLE, generalConfigs.WHEEL_SP_HOVER);
+            case REVELATION_SELECT -> renderSubWheel(g, mouseX, mouseY, REVELATION_ACTIONS,
+                    ResourceManager.ResourcePool.SORCERY_POINTS,
+                    "Revelation in Flesh", generalConfigs.WHEEL_SP_IDLE, generalConfigs.WHEEL_SP_HOVER);
         }
 
         super.render(g, mouseX, mouseY, partial);
@@ -369,6 +410,10 @@ public class AbilityWheelScreen extends Screen {
                 }
 
                 case TAMED_SURGE_SELECT -> handleSubWheelClick(dist, TAMED_SURGE_ACTIONS, Ability.TAMED_SURGE);
+
+                case RESTORE_BALANCE_SELECT -> handleSubWheelClick(dist, RESTORE_BALANCE_ACTIONS, Ability.RESTORE_BALANCE);
+                case BASTION_SELECT -> handleSubWheelClick(dist, BASTION_ACTIONS, Ability.BASTION_OF_LAW);
+                case REVELATION_SELECT -> handleSubWheelClick(dist, REVELATION_ACTIONS, Ability.REVELATION_IN_FLESH);
             }
         }
         return super.mouseClicked(mx, my, btn);
@@ -386,6 +431,18 @@ public class AbilityWheelScreen extends Screen {
             else if (chosen == Ability.FONT_OF_MAGIC) stage = Stage.SORCERY_SPEND;
             else if (chosen == Ability.METAMAGIC)     stage = Stage.METAMAGIC_SELECT;
             else if (chosen == Ability.TAMED_SURGE)   stage = Stage.TAMED_SURGE_SELECT;
+            else if (chosen == Ability.RESTORE_BALANCE)    stage = Stage.RESTORE_BALANCE_SELECT;
+            else if (chosen == Ability.BASTION_OF_LAW)     stage = Stage.BASTION_SELECT;
+            else if (chosen == Ability.REVELATION_IN_FLESH) stage = Stage.REVELATION_SELECT;
+            else if (chosen == Ability.RESTORE_BALANCE) {
+                String mode = RESTORE_MODES.get(restoreModeIndex);
+                if (hasShiftDown()) {
+                    this.minecraft.setScreen(new QuickSlotPopup(this, QuickWheelData.RING_ABILITY, chosen.name(), 0, mode));
+                } else {
+                    ActivateAbilityPacket.send(chosen, mode);
+                    this.onClose();
+                }
+            }
             else if (hasShiftDown()) {
                 this.minecraft.setScreen(new QuickSlotPopup(this, QuickWheelData.RING_ABILITY, chosen.name(), 0, ""));
             } else {
@@ -431,6 +488,13 @@ public class AbilityWheelScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (stage == Stage.ABILITY_SELECT && sy != 0 && hoveredSegment >= 0) {
+            List<Ability> abilities = getClientAbilities();
+            if (hoveredSegment < abilities.size() && abilities.get(hoveredSegment) == Ability.RESTORE_BALANCE) {
+                restoreModeIndex = Math.floorMod(restoreModeIndex + (sy < 0 ? 1 : -1), RESTORE_MODES.size());
+                return true;
+            }
+        }
         if (stage == Stage.METAMAGIC_SELECT && sy != 0 && hoveredSubAction >= 0) {
             Player p = Minecraft.getInstance().player;
             List<SubAction> actions = p != null ? getMetamagicActions(p) : List.of();
@@ -519,6 +583,10 @@ public class AbilityWheelScreen extends Screen {
 
     private String getUsesString(Ability ability, DndModVariables.PlayerVariables vars) {
         if (vars == null) return "";
+        if (ability == Ability.RESTORE_BALANCE) {
+            String uses = AbilityDataUtils.get(vars, "RESTORE_BALANCE_uses", "");
+            return restoreModeLabel() + (uses.isEmpty() ? "" : " " + uses);
+        }
         Player player = Minecraft.getInstance().player;
 
         if (ability == Ability.FOCUS_POINTS && player != null) {

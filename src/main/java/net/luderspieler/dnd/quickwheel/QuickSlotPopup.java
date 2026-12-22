@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 public class QuickSlotPopup extends Screen {
 
     private static final int ROWS = 5;
-    private static final int BTN_W = 104;
+    private static final int BTN_W = 150;
     private static final int BTN_H = 20;
     private static final int GAP = 4;
 
@@ -34,7 +34,7 @@ public class QuickSlotPopup extends Screen {
     }
 
     private String displayName() {
-        return QuickWheelData.pretty(extra.isEmpty() ? id : extra);
+        return QuickWheelData.label(ring, new QuickWheelData.Slot(id, grade, extra));
     }
 
     @Override
@@ -56,8 +56,7 @@ public class QuickSlotPopup extends Screen {
         for (int i = 0; i < QuickWheelData.SLOT_COUNT; i++) {
             final int slotIndex = i;
             QuickWheelData.Slot s = slots[i];
-            String content = s.isEmpty() ? "-" : this.font.plainSubstrByWidth(
-                    QuickWheelData.pretty(s.extra().isEmpty() ? s.id() : s.extra()), BTN_W - 30);
+            String content = s.isEmpty() ? "-" : this.font.plainSubstrByWidth(QuickWheelData.label(ring, s), BTN_W - 26);
             int col = i / ROWS;
             int row = i % ROWS;
             this.addRenderableWidget(Button.builder(Component.literal((i + 1) + ": " + content), b -> assign(slotIndex))

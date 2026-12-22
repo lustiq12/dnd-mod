@@ -114,7 +114,18 @@ public class AbilityMethods_SelfTriggered {
         handleBendLuck(player, event);
 
         GeneralDamageHandling.handle(player, event);
+        handleBastionOfLaw(player, event);
+    }
 
+    /** BASTION_OF_LAW (Clockwork 6) — the ward soaks up damage until its pool is empty. */
+    private void handleBastionOfLaw(ServerPlayer player, LivingIncomingDamageEvent event) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        int pool = AbilityDataUtils.getInt(vars, "BASTION_POOL", 0);
+        if (pool <= 0 || event.getAmount() <= 0) return;
+        float absorbed = Math.min(pool, event.getAmount());
+        event.setAmount(event.getAmount() - absorbed);
+        AbilityDataUtils.set(vars, "BASTION_POOL", pool - (int) Math.ceil(absorbed));
+        vars.markSyncDirty();
     }
 
     /** Mirror Image: each image absorbs one hit from an entity while the spell lasts. */

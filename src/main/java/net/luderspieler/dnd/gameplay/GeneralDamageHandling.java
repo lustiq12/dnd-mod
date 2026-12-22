@@ -1,5 +1,6 @@
 package net.luderspieler.dnd.gameplay;
 
+import net.luderspieler.dnd.character.AbilitysAndFeats.AbilityMethods_PlayerTriggered;
 import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.init.DndModDamageTypes;
@@ -11,27 +12,41 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
+@EventBusSubscriber
 public class GeneralDamageHandling {
 
     public static void handle(ServerPlayer player, LivingIncomingDamageEvent event) {
         handleDamageTypeResistances(player, event);
-        handleCritsAndFailures(event);
+        handleCritsAndFailures(player, event);
     }
 
-    private static void handleCritsAndFailures(LivingIncomingDamageEvent event) {
+    // Players roll inside handle() so their roll lands after resistances; every other victim rolls here
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer) return;
+        handleCritsAndFailures(event.getEntity(), event);
+    }
+
+    private static void handleCritsAndFailures(LivingEntity victim, LivingIncomingDamageEvent event) {
         var sourceEntity = event.getSource().getEntity();
         if (sourceEntity == null) return;
 
         int d20 = (int) (Math.random() * 20) + 1;
 
         if (d20 == 1) {
-            event.setAmount(0.0f);
-        }
-        else if (d20 == 20) {
-            event.setAmount(event.getAmount() * 2.0f);
+            // Trance of Order: an attacker in the trance can't fumble
+            boolean trance = sourceEntity instanceof ServerPlayer attacker && AbilityMethods_PlayerTriggered.isTranceActive(attacker);
+            if (!trance) event.setAmount(0.0f);
+        } else if (d20 == 20) {
+            // Trance of Order: no critical hits against the player in the trance
+            boolean trance = victim instanceof ServerPlayer player && AbilityMethods_PlayerTriggered.isTranceActive(player);
+            if (!trance) event.setAmount(event.getAmount() * 2.0f);
         }
 
         // TODO: check for Abilities that change crit behavior

@@ -45,7 +45,7 @@ import java.util.*;
 public class SpellCasters {
 
     public static final Set<String> FINISHED_SPELLS = Set.of(
-            "CURE_WOUNDS", "HEALING_WORD", "RESTORATION", "AID", "INFLICT_WOUNDS",
+            "CURE_WOUNDS", "HEALING_WORD", "LESSER_RESTORATION", "AID", "INFLICT_WOUNDS",
             "BLIGHT", "HOLD_PERSON", "BESTOW_CURSE", "THUNDERWAVE", "FIRE_BOLT",
             "FIREBALL", "FALSE_LIFE", "FEATHER_FALL", "MAGE_ARMOR", "MIND_SPIKE",
             "MENDING", "CHILL_TOUCH", "WATER_BREATHING", "LEVITATE", "LIGHT",
@@ -146,6 +146,7 @@ public class SpellCasters {
          }
     }
     public static void castMessage(ServerPlayer p) { /* Implement Logic */ }
+    public static void castMindSliver(ServerPlayer p) { /* Implement Logic */ }
     public static void castMinorIllusion(ServerPlayer p) { /* Implement Logic */ }
     public static void castPoisonSpray(ServerPlayer caster, LivingEntity target) {
         if (target == null) return;
@@ -388,6 +389,7 @@ public class SpellCasters {
     // --- Grade 1 ---
     public static void castAlarm(ServerPlayer p) { /* Implement Logic */ }
     public static void castAnimalFriendship(ServerPlayer p) { /* Implement Logic */ }
+    public static void castArmsOfHadar(ServerPlayer p) { /* Implement Logic */ }
     public static void castBane(ServerPlayer p) { /* Implement Logic */ }
     public static void castBless(ServerPlayer p) { /* Implement Logic */ }
     public static void castBurningHands(ServerPlayer p) {
@@ -678,6 +680,7 @@ public class SpellCasters {
         target.addEffect(new MobEffectInstance(MobEffects.HASTE, ticks, 1));
         applyTimedArmor(target, "dnd:spell_haste", 2.0, ticks);
     }
+    public static void castHungerOfHadar(ServerPlayer p) { /* Implement Logic */ }
     public static void castHypnoticPattern(ServerPlayer p) { /* Logic */ }
     public static void castLightningBolt(ServerPlayer p) {
         Level level = p.level();
@@ -820,6 +823,8 @@ public class SpellCasters {
     public static void castSecretChest(ServerPlayer p) { /* Logic */ }
     public static void castStoneskin(ServerPlayer p) { /* Logic */ }
     public static void castStoneShape(ServerPlayer p) { /* Logic */ }
+    public static void castSummonAberration(ServerPlayer p) { /* Implement Logic */ }
+    public static void castSummonConstruct(ServerPlayer p) { /* Implement Logic */ }
     public static void castVitriolicSphere(ServerPlayer p) { /* Logic */ }
     public static void castWallOfFire(ServerPlayer caster, BlockPos base) {
         Vec3 look = caster.getViewVector(1.0F);
@@ -1108,7 +1113,7 @@ public class SpellCasters {
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
-    private static boolean teleportToLook(ServerPlayer p, double range) {
+    public static boolean teleportToLook(ServerPlayer p, double range) {
         ServerLevel level = p.level();
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getViewVector(1.0F);

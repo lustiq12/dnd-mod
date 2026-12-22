@@ -3,6 +3,7 @@ package net.luderspieler.dnd.character;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.character.choices.ChoiceUpdateSystem;
 import net.luderspieler.dnd.character.network.CharacterCreationPacket;
+import net.luderspieler.dnd.character.registrys.SubclassSpellRegistry;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,6 +71,8 @@ public class LevelEvents {
         //     (wirkt nur falls eine Subklasse bereits gewählt wurde und für sie
         //     Einträge in SubclassAbilityRegistry existieren)
         AbilityUtils.updateSubclassAbilitiesForLevel(player, targetLevel);
+
+        SubclassSpellRegistry.merge(vars);
 
         // 4. HP, Geschwindigkeit und alle Attribut-Modifier neu berechnen
         AttributeHandler.applyAttrs(player);

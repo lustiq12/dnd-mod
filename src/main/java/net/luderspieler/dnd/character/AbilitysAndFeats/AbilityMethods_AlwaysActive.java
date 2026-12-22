@@ -7,16 +7,20 @@ import net.luderspieler.dnd.character.AttributeHandler;
 import net.luderspieler.dnd.character.network.CharacterCreationPacket;
 import net.luderspieler.dnd.init.DndModMobEffects;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.NeoForgeMod;
 
 /**
  * Passive Effekte die im Tick-Interval ausgewertet werden.
@@ -47,8 +51,10 @@ public class AbilityMethods_AlwaysActive {
         // ── Bewegung & Geschwindigkeit ─────────────────────────────────
         handleFastMovement(player);
         handleUnarmoredMovement(player);
-        handleDragonWings(player);
-        handleSpellFlight(player);
+        updateFlight(player, false);
+        handleRevelationInFlesh(player);
+        handlePsychicDefenses(player);
+
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -168,19 +174,90 @@ public class AbilityMethods_AlwaysActive {
         }
     }
 
-    /** Ends the dragon wings flight once its stored end time has passed, also after a relog. */
-    private static void handleDragonWings(ServerPlayer player) {
-        if (!AbilityUtils.hasAbility(player, Ability.DRAGON_WINGS)) return;
+    private static final String[] FLIGHT_KEYS = {"DRAGON_WINGS_end", "SPELL_FLY_end", "REVELATION_FLIGHT_end"};
+
+    /** Ends flight once every flight source has run out; sourceRemoved is true after a manual dismissal. */
+    public static void updateFlight(ServerPlayer player, boolean sourceRemoved) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        String raw = AbilityDataUtils.get(vars, "DRAGON_WINGS_end", "");
-        if (raw.isEmpty()) return;
-        long end;
-        try {
-            end = Long.parseLong(raw);
-        } catch (NumberFormatException e) {
-            end = 0;
+        long now = player.level().getGameTime();
+        boolean active = false;
+        boolean expired = false;
+        for (String key : FLIGHT_KEYS) {
+            String raw = AbilityDataUtils.get(vars, key, "");
+            if (raw.isEmpty()) continue;
+            long end;
+            try {
+                end = Long.parseLong(raw);
+            } catch (NumberFormatException e) {
+                end = 0;
+            }
+            if (end > now) {
+                active = true;
+            } else {
+                AbilityDataUtils.remove(vars, key);
+                expired = true;
+            }
         }
-        if (player.level().getGameTime() >= end) AbilityMethods_PlayerTriggered.stopDragonWings(player);
+        if (expired) vars.markSyncDirty();
+        if (active || !(expired || sourceRemoved)) return;
+        if (player.isCreative() || player.isSpectator()) return;
+        player.getAbilities().mayfly = false;
+        player.getAbilities().flying = false;
+        player.onUpdateAbilities();
+    }
+
+    private static boolean timedActive(ServerPlayer player, String key) {
+        String raw = AbilityDataUtils.get(player.getData(DndModVariables.PLAYER_VARIABLES), key, "");
+        if (raw.isEmpty()) return false;
+        try {
+            return Long.parseLong(raw) > player.level().getGameTime();
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** PSYCHIC_DEFENSES (Aberrant 6) — immune to Charmed; psychic resistance comes from its own ability. */
+    private static void handlePsychicDefenses(ServerPlayer player) {
+        if (!AbilityUtils.hasAbility(player, Ability.PSYCHIC_DEFENSES)) return;
+        if (!player.hasEffect(DndModMobEffects.CHARMED)) return;
+        player.removeEffect(DndModMobEffects.CHARMED);
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        vars.Charmer = "";
+        vars.markSyncDirty();
+        // TODO: Frightened immunity once a Frightened effect exists
+    }
+
+    /** REVELATION_IN_FLESH (Aberrant 14) — keeps the chosen body changes applied while their timers run. */
+    private static void handleRevelationInFlesh(ServerPlayer player) {
+        if (!AbilityUtils.hasAbility(player, Ability.REVELATION_IN_FLESH)) return;
+
+        boolean aquatic = timedActive(player, "REVELATION_AQUATIC_end");
+        setModifier(player, NeoForgeMod.SWIM_SPEED, "dnd:revelation_swim", 0.5, aquatic);
+        if (aquatic) {
+            player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, false, false, false));
+        }
+
+        boolean wormlike = timedActive(player, "REVELATION_WORMLIKE_end");
+        setModifier(player, Attributes.SCALE, "dnd:revelation_wormlike", -0.5, wormlike);
+        if (wormlike) player.removeEffect(DndModMobEffects.GRABBED);
+
+        // See the Invisible: outlines invisible creatures with particles only this player sees
+        if (timedActive(player, "REVELATION_SIGHT_end") && player.level() instanceof ServerLevel level) {
+            var hidden = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(20),
+                    e -> e != player && e.isInvisible());
+            for (LivingEntity e : hidden) {
+                level.sendParticles(player, ParticleTypes.END_ROD, true,
+                        e.getX(), e.getY(0.5), e.getZ(), 6, 0.25, 0.5, 0.25, 0.01);
+            }
+        }
+    }
+
+    private static void setModifier(ServerPlayer player, Holder<Attribute> attribute, String idStr, double value, boolean active) {
+        var inst = player.getAttribute(attribute);
+        if (inst == null) return;
+        ResourceLocation id = ResourceLocation.parse(idStr);
+        inst.removeModifier(id);
+        if (active) inst.addPermanentModifier(new AttributeModifier(id, value, AttributeModifier.Operation.ADD_VALUE));
     }
 
     /**
@@ -204,29 +281,6 @@ public class AbilityMethods_AlwaysActive {
                     : level >= 6  ? 0.045
                       : 0.030;
         applySpeedMod(player, MOD_ID, bonus);
-    }
-
-    /** Ends flight granted by the Fly spell once its stored end time has passed. */
-    private static void handleSpellFlight(ServerPlayer player) {
-        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
-        String raw = AbilityDataUtils.get(vars, "SPELL_FLY_end", "");
-        if (raw.isEmpty()) return;
-        long end;
-        try {
-            end = Long.parseLong(raw);
-        } catch (NumberFormatException e) {
-            end = 0;
-        }
-        if (player.level().getGameTime() < end) return;
-
-        AbilityDataUtils.remove(vars, "SPELL_FLY_end");
-        vars.markSyncDirty();
-        // Dragon Wings keep their own flight
-        if (!AbilityDataUtils.get(vars, "DRAGON_WINGS_end", "").isEmpty()) return;
-        if (player.isCreative() || player.isSpectator()) return;
-        player.getAbilities().mayfly = false;
-        player.getAbilities().flying = false;
-        player.onUpdateAbilities();
     }
 
     // ══════════════════════════════════════════════════════════════════

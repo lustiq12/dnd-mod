@@ -35,7 +35,17 @@ public class SubclassAbilityRegistry {
             put(18, List.of(Ability.TAMED_SURGE));
         }});
 
-        // aberrant_sorcery / clockwork_sorcery → TODO (keine Ability-Enum-Werte noch)
+        SUBCLASS_ABILITIES.put("aberrant_sorcery", new LinkedHashMap<>() {{
+            put(6,  List.of(Ability.PSYCHIC_DEFENSES, Ability.PSYCHIC_DAMAGE_RESISTANCE, Ability.PSIONIC_SORCERY));
+            put(14, List.of(Ability.REVELATION_IN_FLESH));
+            put(18, List.of(Ability.WARPING_IMPLOSION));
+        }});
+
+        SUBCLASS_ABILITIES.put("clockwork_sorcery", new LinkedHashMap<>() {{
+            put(3,  List.of(Ability.RESTORE_BALANCE));
+            put(6,  List.of(Ability.BASTION_OF_LAW));
+            put(14, List.of(Ability.TRANCE_OF_ORDER));
+        }});
 
         // ── FIGHTER ──────────────────────────────────────────────────────────
         SUBCLASS_ABILITIES.put("champion", new LinkedHashMap<>() {{

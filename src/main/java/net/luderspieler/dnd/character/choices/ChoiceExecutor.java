@@ -4,6 +4,7 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.character.feats.FeatRegistry;
+import net.luderspieler.dnd.character.registrys.SubclassSpellRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -91,6 +92,7 @@ public class ChoiceExecutor {
             // ── SUBCLASS ──────────────────────────────────────────────────
             case "SUBCLASS" -> {
                 vars.PlayerSubclass = selectedValue;
+                SubclassSpellRegistry.merge(vars);
                 if (player instanceof ServerPlayer sp) {
                     AbilityUtils.updateSubclassAbilitiesForLevel(sp, (int) vars.PlayerLevel);
                     // Wichtig: Subklassen-Abilities wie DRACONIC_RESILIENCE wirken

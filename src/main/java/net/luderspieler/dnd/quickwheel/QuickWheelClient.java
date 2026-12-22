@@ -191,7 +191,7 @@ public class QuickWheelClient {
 
     private static Eval evaluate(Player player, DndModVariables.PlayerVariables vars, String ring, QuickWheelData.Slot slot) {
         if (QuickWheelData.RING_SPELL.equals(ring)) {
-            String name = QuickWheelData.pretty(slot.id());
+            String name = QuickWheelData.label(ring, slot);
             if (!QuickWheelData.isPrepared(vars, slot.id(), slot.grade())) {
                 return new Eval(name, "Not prepared", true, false);
             }
@@ -200,7 +200,7 @@ public class QuickWheelClient {
             return new Eval(name, "Grade " + slot.grade() + ": " + left + " left", false, left <= 0);
         }
 
-        String name = QuickWheelData.pretty(slot.extra().isEmpty() ? slot.id() : slot.extra());
+        String name = QuickWheelData.label(ring, slot);
         if (!hasAbility(vars, slot.id())) return new Eval(name, "Not available", true, false);
 
         ResourceManager.ResourcePool pool = switch (slot.id()) {

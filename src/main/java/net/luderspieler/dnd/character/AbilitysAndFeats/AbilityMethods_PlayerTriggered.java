@@ -10,6 +10,7 @@ import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.spells.AreaTargeting;
+import net.luderspieler.dnd.spells.SpellCasters;
 import net.luderspieler.dnd.spells.WildMagic;
 import net.luderspieler.dnd.spells.targeting.SpellCasterHelper;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -24,15 +25,18 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Implementierungen für alle PLAYER_TRIGGERED-Abilities.
@@ -171,6 +175,12 @@ public class AbilityMethods_PlayerTriggered {
             // ── WIZARD ───────────────────────────────────────────────────
             case ARCANE_RECOVERY         -> activateArcaneRecovery(player);
             case MEMORIZE_SPELLS         -> activateMemorizeSpells(player);
+            case PSIONIC_SORCERY         -> activatePsionicSorcery(player);
+            case REVELATION_IN_FLESH     -> activateRevelationInFlesh(player, subAction);
+            case WARPING_IMPLOSION       -> activateWarpingImplosion(player);
+            case RESTORE_BALANCE         -> activateRestoreBalance(player, subAction);
+            case BASTION_OF_LAW          -> activateBastionOfLaw(player, subAction);
+            case TRANCE_OF_ORDER         -> activateTranceOfOrder(player);
 
             default -> false;
         };
@@ -1228,10 +1238,7 @@ public class AbilityMethods_PlayerTriggered {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
         AbilityDataUtils.remove(vars, "DRAGON_WINGS_end");
         vars.markSyncDirty();
-        if (player.isCreative() || player.isSpectator()) return;
-        player.getAbilities().mayfly = false;
-        player.getAbilities().flying = false;
-        player.onUpdateAbilities();
+        AbilityMethods_AlwaysActive.updateFlight(player, true);
     }
 
     /** DRAGON_COMPANION (Draconic Sorcery 18) — free Summon Dragon once per long rest, 1 minute without concentration. */
@@ -1319,6 +1326,206 @@ public class AbilityMethods_PlayerTriggered {
         consumeUse(player, key, 1);
         // TODO: Arcanum-Spell via Zaubersystem auslösen (gespeicherter Spell-Name)
         // Slot-Grade: MYSTIC_ARCANUM=6, IMPROVED_ONE=7, IMPROVED_TWO=8, IMPROVED_THREE=9
+        return true;
+    }
+
+    // ── SORCERER SUBCLASSES ───────────────────────────────────────────
+
+    /** Spends one use of the ability, or the given Sorcery Points when no uses are left. */
+    private static boolean payUseOrPoints(ServerPlayer player, String usesKey, int points) {
+        if (hasUse(player, usesKey, 1)) {
+            consumeUse(player, usesKey, 1);
+            return true;
+        }
+        return ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, points);
+    }
+
+    private static boolean canPayUseOrPoints(ServerPlayer player, String usesKey, int points) {
+        return hasUse(player, usesKey, 1)
+                || ResourceManager.getCurrent(player, ResourceManager.ResourcePool.SORCERY_POINTS) >= points;
+    }
+
+    /** PSIONIC_SORCERY (Aberrant 6) — switch: psionic spells cost Sorcery Points instead of a slot. */
+    private static boolean activatePsionicSorcery(ServerPlayer player) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        boolean on = !AbilityDataUtils.getBool(vars, "PSIONIC_SORCERY_on");
+        AbilityDataUtils.set(vars, "PSIONIC_SORCERY_on", on);
+        vars.markSyncDirty();
+        player.displayClientMessage(Component.literal("§5Psionic Sorcery: " + (on ? "on" : "off")), true);
+        return true;
+    }
+
+    /** REVELATION_IN_FLESH (Aberrant 14) — 1 Sorcery Point per body change, 10 minutes each. */
+    private static boolean activateRevelationInFlesh(ServerPlayer player, String subAction) {
+        String key = switch (subAction == null ? "" : subAction) {
+            case "AQUATIC" -> "REVELATION_AQUATIC_end";
+            case "FLIGHT" -> "REVELATION_FLIGHT_end";
+            case "SEE_INVISIBLE" -> "REVELATION_SIGHT_end";
+            case "WORMLIKE" -> "REVELATION_WORMLIKE_end";
+            default -> null;
+        };
+        if (key == null) return false;
+        if (!ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, 1)) return false;
+
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        AbilityDataUtils.set(vars, key, String.valueOf(player.level().getGameTime() + 6000));
+        vars.markSyncDirty();
+        if ("FLIGHT".equals(subAction)) {
+            player.getAbilities().mayfly = true;
+            player.onUpdateAbilities();
+        }
+        player.displayClientMessage(Component.literal("§5Revelation in Flesh!"), true);
+        return true;
+    }
+
+    /** WARPING_IMPLOSION (Aberrant 18) — teleport up to 40 blocks, then hurt and pull everything near the old spot. */
+    private static boolean activateWarpingImplosion(ServerPlayer player) {
+        if (!canPayUseOrPoints(player, "WARPING_IMPLOSION_uses", 5)) return false;
+        Vec3 origin = player.position();
+        if (!SpellCasters.teleportToLook(player, 40.0)) return false;
+        payUseOrPoints(player, "WARPING_IMPLOSION_uses", 5);
+
+        // 3d10 force at max, Strength save: damage x 2/3, doubled for hearts
+        float damage = 3 * 10 * 2.0F * (2.0F / 3.0F);
+        var targets = player.level().getEntitiesOfClass(LivingEntity.class, new AABB(origin, origin).inflate(10),
+                e -> e != player && e.isAlive() && e.position().distanceTo(origin) <= 10);
+        for (LivingEntity target : targets) {
+            target.hurt(player.damageSources().source(DndModDamageTypes.FORCE, player), damage);
+            Vec3 pull = origin.subtract(target.position());
+            if (pull.lengthSqr() > 1.0E-4) {
+                Vec3 push = pull.normalize().scale(1.2);
+                target.push(push.x, 0.3, push.z);
+                target.hurtMarked = true;
+            }
+        }
+        player.level().sendParticles(ParticleTypes.PORTAL, origin.x, origin.y + 1, origin.z, 80, 1.5, 1.0, 1.5, 0.3);
+        player.level().playSound(null, origin.x, origin.y, origin.z,
+                SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.5F, 0.8F);
+        return true;
+    }
+
+    private static int restoreBalanceMax(DndModVariables.PlayerVariables vars) {
+        return Math.max(1, Math.floorDiv((int) vars.Charisma - 10, 2));
+    }
+
+    /** RESTORE_BALANCE (Clockwork 3) — subAction DEBUFFS or BUFFS; the target is picked next. */
+    private static boolean activateRestoreBalance(ServerPlayer player, String subAction) {
+        if (!"DEBUFFS".equals(subAction) && !"BUFFS".equals(subAction)) return false;
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        if (!hasUse(player, "RESTORE_BALANCE_uses", restoreBalanceMax(vars))) return false;
+        AbilityDataUtils.set(vars, "RESTORE_BALANCE_mode", subAction);
+        vars.markSyncDirty();
+        SpellCasterHelper.startAbilityTargeting(player, 20.0, 1, "RESTORE_BALANCE");
+        return true;
+    }
+
+    /** Called by the targeting system once the target is chosen. */
+    public static void resolveRestoreBalance(ServerPlayer player, LivingEntity target) {
+        if (target == null) return;
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        int max = restoreBalanceMax(vars);
+        if (!hasUse(player, "RESTORE_BALANCE_uses", max)) return;
+
+        boolean buffs = "BUFFS".equals(AbilityDataUtils.get(vars, "RESTORE_BALANCE_mode", ""));
+        var effects = target.getActiveEffects().stream()
+                .filter(e -> buffs ? e.getEffect().value().isBeneficial() : isHarmful(e, target))
+                .map(MobEffectInstance::getEffect)
+                .toList();
+        if (effects.isEmpty()) {
+            player.displayClientMessage(Component.literal("§cNothing to restore."), true);
+            return;
+        }
+        effects.forEach(target::removeEffect);
+        consumeUse(player, "RESTORE_BALANCE_uses", max);
+
+        if (target.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY(0.5), target.getZ(),
+                    20, 0.3, 0.5, 0.3, 0.05);
+        }
+        player.displayClientMessage(Component.literal("§bBalance restored."), true);
+    }
+
+    /** Harmful effects, plus the neutral mod effects that still hinder (never for unconscious players). */
+    private static boolean isHarmful(MobEffectInstance instance, LivingEntity target) {
+        var effect = instance.getEffect();
+        if (effect.value().getCategory() == MobEffectCategory.HARMFUL) return true;
+        boolean hindering = effect.is(DndModMobEffects.STUNNED.getId()) || effect.is(DndModMobEffects.PETRIFIED.getId());
+        return hindering && !(target instanceof Player p && KnockoutManager.isKnocked(p));
+    }
+
+    /** BASTION_OF_LAW (Clockwork 6) — subAction POINTS_1..5; the player to ward is picked next. */
+    private static boolean activateBastionOfLaw(ServerPlayer player, String subAction) {
+        if (subAction == null || !subAction.matches("POINTS_[1-5]")) return false;
+        int points = Integer.parseInt(subAction.substring(7));
+        if (ResourceManager.getCurrent(player, ResourceManager.ResourcePool.SORCERY_POINTS) < points) return false;
+
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        AbilityDataUtils.set(vars, "BASTION_pending", points);
+        vars.markSyncDirty();
+        SpellCasterHelper.startAbilityTargeting(player, 10.0, 1, "BASTION_OF_LAW");
+        return true;
+    }
+
+    /** Called by the targeting system once the target is chosen. Each point is 8 dice at max, doubled for hearts. */
+    public static void resolveBastionOfLaw(ServerPlayer player, LivingEntity target) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        int points = AbilityDataUtils.getInt(vars, "BASTION_pending", 0);
+        AbilityDataUtils.remove(vars, "BASTION_pending");
+        if (points <= 0) return;
+        if (!(target instanceof ServerPlayer warded)) {
+            player.displayClientMessage(Component.literal("§cOnly players can be warded."), true);
+            return;
+        }
+        if (!ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, points)) {
+            player.displayClientMessage(Component.literal("§cNot enough Sorcery Points!"), true);
+            return;
+        }
+
+        // Only one ward at a time
+        String previous = AbilityDataUtils.get(vars, "BASTION_TARGET", "");
+        if (!previous.isEmpty() && player.getServer() != null) {
+            try {
+                ServerPlayer old = player.getServer().getPlayerList().getPlayer(UUID.fromString(previous));
+                if (old != null) {
+                    var oldVars = old.getData(DndModVariables.PLAYER_VARIABLES);
+                    AbilityDataUtils.remove(oldVars, "BASTION_POOL");
+                    oldVars.markSyncDirty();
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        var wardedVars = warded.getData(DndModVariables.PLAYER_VARIABLES);
+        AbilityDataUtils.set(wardedVars, "BASTION_POOL", points * 16);
+        wardedVars.markSyncDirty();
+        AbilityDataUtils.set(vars, "BASTION_TARGET", warded.getStringUUID());
+        vars.markSyncDirty();
+
+        if (warded.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.ENCHANT, warded.getX(), warded.getY() + 1, warded.getZ(),
+                    40, 0.5, 0.7, 0.5, 0.1);
+        }
+        player.displayClientMessage(Component.literal("§bWard woven: " + points * 8 + " hearts."), true);
+    }
+
+    public static boolean isTranceActive(ServerPlayer player) {
+        String raw = AbilityDataUtils.get(player.getData(DndModVariables.PLAYER_VARIABLES), "TRANCE_OF_ORDER_end", "");
+        if (raw.isEmpty()) return false;
+        try {
+            return Long.parseLong(raw) > player.level().getGameTime();
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** TRANCE_OF_ORDER (Clockwork 14) — 1 minute: no critical hits against you and no fumbles for you. */
+    private static boolean activateTranceOfOrder(ServerPlayer player) {
+        if (isTranceActive(player)) return false;
+        if (!payUseOrPoints(player, "TRANCE_OF_ORDER_uses", 5)) return false;
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        AbilityDataUtils.set(vars, "TRANCE_OF_ORDER_end", String.valueOf(player.level().getGameTime() + 1200));
+        vars.markSyncDirty();
+        player.displayClientMessage(Component.literal("§bTrance of Order!"), true);
         return true;
     }
 

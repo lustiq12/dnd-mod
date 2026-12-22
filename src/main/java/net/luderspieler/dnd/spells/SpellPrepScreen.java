@@ -2,6 +2,7 @@ package net.luderspieler.dnd.spells;
 
 import net.luderspieler.dnd.character.definition.ClassDefinition;
 import net.luderspieler.dnd.character.registrys.ClassRegistry;
+import net.luderspieler.dnd.character.registrys.SubclassSpellRegistry;
 import net.luderspieler.dnd.generalConfigs;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.minecraft.client.Minecraft;
@@ -61,6 +62,18 @@ public class SpellPrepScreen extends Screen {
         preparedByGrade = new ArrayList[10];
         for (int i = 0; i < 10; i++) preparedByGrade[i] = new ArrayList<>();
         for (int i = 0; i < 10; i++) availableByGrade.add(new ArrayList<>());
+    }
+
+    private boolean isAlways(String spell) {
+        Player player = Minecraft.getInstance().player;
+        return player != null
+                && SubclassSpellRegistry.isAlwaysPrepared(player.getData(DndModVariables.PLAYER_VARIABLES), spell);
+    }
+
+    private int alwaysCount(int grade) {
+        int n = 0;
+        for (String s : preparedByGrade[grade]) if (isAlways(s)) n++;
+        return n;
     }
 
     // ════════════════════════════════════════════════════════════
@@ -231,7 +244,7 @@ public class SpellPrepScreen extends Screen {
             var cls = net.luderspieler.dnd.character.registrys.ClassRegistry.getClass(vars.PlayerClass);
             if (cls != null) {
                 int max  = getMaxPrepared(cls, vars, selectedGrade);
-                int used = prepared.size();
+                int used = prepared.size() - alwaysCount(selectedGrade);
                 String counter = used + " / " + max + " prepared";
 
                 int counterCol = used >= max ? generalConfigs.COLOR_STATUS_DANGER : generalConfigs.COLOR_STATUS_SUCCESS;
@@ -284,6 +297,7 @@ public class SpellPrepScreen extends Screen {
 
             // Click on right panel — remove spell
             if (hoveredRight >= 0 && hoveredRight < prepared.size()) {
+                if (isAlways(prepared.get(hoveredRight))) return true;
                 prepared.remove(hoveredRight);
                 if (scrollRight > 0 && scrollRight >= prepared.size()) scrollRight--;
                 return true;
@@ -366,7 +380,7 @@ public class SpellPrepScreen extends Screen {
         ClassDefinition cls = ClassRegistry.getClass(vars.PlayerClass);
         if (cls == null) return false;
         int max = getMaxPrepared(cls, vars, grade);
-        return currentCount < max;
+        return currentCount - alwaysCount(grade) < max;
     }
 
     /**

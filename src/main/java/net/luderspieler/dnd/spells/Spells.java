@@ -15,6 +15,7 @@ public class Spells {
         MAGE_HAND,
         MENDING,
         MESSAGE,
+        MIND_SLIVER,
         MINOR_ILLUSION,
         POISON_SPRAY,
         PRESTIDIGITATION,
@@ -36,6 +37,7 @@ public class Spells {
     public enum Grade1 {
         ALARM,
         ANIMAL_FRIENDSHIP,
+        ARMS_OF_HADAR,
         BANE,
         BLESS,
         BURNING_HANDS,
@@ -171,6 +173,7 @@ public class Spells {
         GASEOUS_FORM,
         GLYPH_OF_WARDING,
         HASTE,
+        HUNGER_OF_HADAR,
         HYPNOTIC_PATTERN,
         LIGHTNING_BOLT,
         MAGIC_CIRCLE,
@@ -231,6 +234,8 @@ public class Spells {
         SECRET_CHEST,
         STONESKIN,
         STONE_SHAPE,
+        SUMMON_ABERRATION,
+        SUMMON_CONSTRUCT,
         VITRIOLIC_SPHERE,
         WALL_OF_FIRE
     }

@@ -77,7 +77,10 @@ public class AbilityResetRegistry {
             Ability.DRAGON_WINGS,
             Ability.DRAGON_COMPANION,
             Ability.TIDES_OF_CHAOS,
-            Ability.TAMED_SURGE
+            Ability.TAMED_SURGE,
+            Ability.WARPING_IMPLOSION,
+            Ability.TRANCE_OF_ORDER,
+            Ability.RESTORE_BALANCE
 
     );
 
@@ -114,9 +117,12 @@ public class AbilityResetRegistry {
         map.entrySet().removeIf(e -> {
             String k = e.getKey();
             return k.endsWith("_active")
+                    || k.equals("BASTION_POOL")
+                    || k.equals("BASTION_TARGET")
                     || k.endsWith("_readied")
                     || k.equals("RelentlessEndurance_used")
                     || k.equals("RELENTLESS_RAGE_used_this_rage");
+
         });
         vars.AbilityData = serializeMap(map);
 
@@ -210,6 +216,8 @@ public class AbilityResetRegistry {
             case RELENTLESS_RAGE -> 2;
             case SORCEROUS_RESTORATION -> 1;
             case DRAGON_WINGS, DRAGON_COMPANION, TIDES_OF_CHAOS, TAMED_SURGE -> 1;
+            case WARPING_IMPLOSION, TRANCE_OF_ORDER -> 1;
+            case RESTORE_BALANCE -> Math.max(1, chaMod);
 
             default -> -1; // keine Ladungs-Verwaltung
         };

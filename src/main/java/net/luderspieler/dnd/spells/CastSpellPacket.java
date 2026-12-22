@@ -1,8 +1,13 @@
 package net.luderspieler.dnd.spells;
 
+import net.luderspieler.dnd.Utils.AbilityDataUtils;
+import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.Utils.GeneralDataUtils;
+import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
+import net.luderspieler.dnd.character.registrys.SubclassSpellRegistry;
 import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
+import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.spells.targeting.SpellCasterHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -51,24 +56,24 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
             String prepared = level == 0 ? vars.PreparedCantrips : levelVar(vars, level);
             if (prepared == null || !prepared.contains(pkt.spellId())) return;
 
-            // 2. Slot-Management (Übersprungen im Kreativmodus oder bei Cantrips/Grad 0)
-            if (level > 0 && !player.isCreative()) {
+            // 2. Psionic Sorcery pays Sorcery Points instead of a slot; cantrips are free
+            boolean psionic = level > 0 && AbilityUtils.hasAbility(player, Ability.PSIONIC_SORCERY)
+                    && AbilityDataUtils.getBool(vars, "PSIONIC_SORCERY_on")
+                    && SubclassSpellRegistry.isAlwaysPrepared(vars, pkt.spellId());
+            if (psionic && !player.isCreative()) {
+                if (!ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, level)) {
+                    player.displayClientMessage(Component.literal("§cNot enough Sorcery Points!"), true);
+                    return;
+                }
+            } else if (level > 0 && !player.isCreative()) {
                 String slots = vars.Spellslots != null ? vars.Spellslots.replace("\"", "") : "000000000";
-
-                // Da der String 9-stellig ist (Index 0 = Grad 1), ist der Index immer level - 1
                 int slotIndex = level - 1;
-
                 if (slots.length() <= slotIndex) return;
-
                 int slotCount = slots.charAt(slotIndex) - '0';
-
-                // Prüfen ob Slots vorhanden sind
                 if (slotCount < 1) {
                     player.displayClientMessage(Component.literal("§cNo spell slots available!"), true);
                     return;
                 }
-
-                // Slot abziehen
                 char[] arr = slots.toCharArray();
                 arr[slotIndex] = (char) ('0' + (slotCount - 1));
                 vars.Spellslots = new String(arr);

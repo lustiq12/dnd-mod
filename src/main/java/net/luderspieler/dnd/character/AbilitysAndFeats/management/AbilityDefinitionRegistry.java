@@ -59,6 +59,7 @@ public class AbilityDefinitionRegistry {
                 Ability.PRECISE_HUNTER,
                 Ability.FERAL_SENSES,
                 Ability.FOE_SLAYER,
+                Ability.PSYCHIC_DEFENSES,
 
                 Ability.DWARVEN_RESILIENCE,
                 Ability.FEY_ANCESTRY,
@@ -122,6 +123,12 @@ public class AbilityDefinitionRegistry {
                 Ability.FONT_OF_MAGIC,
                 Ability.METAMAGIC,
                 Ability.ARCANE_APOTHEOSIS,
+                Ability.PSIONIC_SORCERY,
+                Ability.REVELATION_IN_FLESH,
+                Ability.WARPING_IMPLOSION,
+                Ability.RESTORE_BALANCE,
+                Ability.BASTION_OF_LAW,
+                Ability.TRANCE_OF_ORDER,
 
                 Ability.MAGICAL_CUNNING,
                 Ability.CONTACT_PATRON,

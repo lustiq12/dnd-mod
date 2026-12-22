@@ -30,6 +30,7 @@ public class CastSpellProcedure {
             case "MAGE_HAND" -> castMageHand(player);
             case "MENDING" -> castMending(player);
             case "MESSAGE" -> castMessage(player);
+            case "MIND_SLIVER" -> castMindSliver(player);
             case "MINOR_ILLUSION" -> castMinorIllusion(player);
             case "POISON_SPRAY" -> SpellCasterHelper.startTargeting(player, 10.0, 1, "POISON_SPRAY");
             case "PRESTIDIGITATION" -> castPrestidigitation(player);
@@ -140,8 +141,8 @@ public class CastSpellProcedure {
                     SpellCasterHelper.startTargeting(player, 18.0, 1, "HOLD_PERSON");
             case "INVISIBILITY" -> SpellCasterHelper.startTargeting(player, 2.0, 1, "INVISIBILITY");
             case "KNOCK" -> castKnock(player);
-            case "RESTORATION" ->
-                    SpellCasterHelper.startTargeting(player, 2.0, 1, "RESTORATION");
+            case "LESSER_RESTORATION" ->
+                    SpellCasterHelper.startTargeting(player, 2.0, 1, "LESSER_RESTORATION");
             case "LEVITATE" -> SpellCasterHelper.startTargeting(player, 18.0, 1, "LEVITATE");
             case "LOCATE_ANIMALS_OR_PLANTS" -> castLocateAnimalsOrPlants(player);
             case "LOCATE_OBJECT" -> castLocateObject(player);
@@ -189,6 +190,7 @@ public class CastSpellProcedure {
             case "GASEOUS_FORM" -> castGaseousForm(player);
             case "GLYPH_OF_WARDING" -> castGlyphOfWarding(player);
             case "HASTE" -> SpellCasterHelper.startTargeting(player, 10.0, 1, "HASTE");
+            case "ARMS_OF_HADAR" -> castArmsOfHadar(player);
             case "HYPNOTIC_PATTERN" -> castHypnoticPattern(player);
             case "LIGHTNING_BOLT" -> SpellCasterHelper.loadSpellForTargeting(player, "LIGHTNING_BOLT", 18.0);
             case "MAGIC_CIRCLE" -> castMagicCircle(player);
@@ -249,6 +251,8 @@ public class CastSpellProcedure {
             case "SECRET_CHEST" -> castSecretChest(player);
             case "STONESKIN" -> castStoneskin(player);
             case "STONE_SHAPE" -> castStoneShape(player);
+            case "SUMMON_ABERRATION" -> castSummonAberration(player);
+            case "SUMMON_CONSTRUCT" -> castSummonConstruct(player);
             case "VITRIOLIC_SPHERE" -> castVitriolicSphere(player);
             case "WALL_OF_FIRE" -> SpellCasterHelper.startTargetingBlock(player, 36, "WALL_OF_FIRE");
 
