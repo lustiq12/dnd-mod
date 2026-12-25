@@ -369,17 +369,7 @@ public class CharacterFinalizationScreen extends Screen {
         if (mouseX >= ix && mouseX < ix + ITEM_SIZE
                 && mouseY >= iy && mouseY < iy + ITEM_SIZE
                 && !stack.isEmpty()) {
-            List<Component> textLines = Screen.getTooltipFromItem(this.minecraft, stack);
-            List<ClientTooltipComponent> finalTooltip = textLines.stream()
-                    .map(Component::getVisualOrderText)
-                    .map(ClientTooltipComponent::create)
-                    .collect(java.util.stream.Collectors.toList());
-            stack.getTooltipImage().ifPresent(
-                    image -> finalTooltip.add(1, ClientTooltipComponent.create(image)));
-            g.renderTooltip(this.font, finalTooltip, mouseX, mouseY,
-                    DefaultTooltipPositioner.INSTANCE,
-                    ResourceLocation.withDefaultNamespace(
-                            "textures/gui/tooltip_background.png"));
+            g.setTooltipForNextFrame(this.font, stack, mouseX, mouseY);
         }
     }
 

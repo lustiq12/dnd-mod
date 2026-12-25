@@ -2,6 +2,7 @@ package net.luderspieler.dnd.character.AbilitysAndFeats.management;
 
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
+import net.luderspieler.dnd.character.LevelEvents;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.rests.HitDice;
@@ -105,6 +106,8 @@ public class AbilityResetRegistry {
     /** Single entry point for everything a long rest restores; includes the short rest. */
     public static void resetOnLongRest(ServerPlayer player) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+
+        vars.ProficiencyBonus = LevelEvents.getProficiencyBonus((int) vars.PlayerLevel);
 
         for (Ability ability : LONG_REST_RESET) {
             if (!AbilityUtils.hasAbility(player, ability)) continue;

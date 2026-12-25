@@ -54,7 +54,8 @@ public class GenericChoicePopup extends Screen {
     private int featScroll    = 0;
     private int hoveredFeat   = -1;
     private static final int FEAT_ROW_H = 16;
-    private static final int VISIBLE_FEATS = 10;
+    private static final int DETAIL_H = 44;
+    private int visibleFeats = 10;
 
     // Box-Koordinaten (für render)
     private int bx, by, bw, bh;
@@ -206,7 +207,8 @@ public class GenericChoicePopup extends Screen {
 
             // ── FEAT_SELECT ───────────────────────────────────────────
             case FEAT_SELECT -> {
-                bw = 320; bh = VISIBLE_FEATS * FEAT_ROW_H + 70;
+                visibleFeats = Math.max(4, Math.min(10, (height - 120) / FEAT_ROW_H));
+                bw = Math.min(320, width - 10); bh = visibleFeats * FEAT_ROW_H + DETAIL_H + 54;
                 bx = width / 2 - bw / 2; by = height / 2 - bh / 2;
 
                 int footerY = by + bh - 26;
@@ -255,13 +257,13 @@ public class GenericChoicePopup extends Screen {
         // Feat-Liste (custom rendering, nicht als Buttons)
         if (subState == SubState.FEAT_SELECT && eligibleFeats != null) {
             int listTop = by + 22;
-            int listBot = by + bh - 32;
+            int listBot = listTop + visibleFeats * FEAT_ROW_H;
             g.enableScissor(bx + 1, listTop, bx + bw - 1, listBot);
 
             hoveredFeat = -1;
             for (int i = 0; i < eligibleFeats.size(); i++) {
                 int rowIdx = i - featScroll;
-                if (rowIdx < 0 || rowIdx >= VISIBLE_FEATS) continue;
+                if (rowIdx < 0 || rowIdx >= visibleFeats) continue;
                 FeatRegistry.FeatDef feat = eligibleFeats.get(i);
                 int ry = listTop + rowIdx * FEAT_ROW_H;
 
@@ -276,45 +278,38 @@ public class GenericChoicePopup extends Screen {
 
                 int col = sel  ? generalConfigs.COLOR_ACCENT_GOLD
                         : hov  ? generalConfigs.TEXT_HOVER
-                          : generalConfigs.TEXT_WHITE;
+                        : generalConfigs.TEXT_WHITE;
 
-                // Status-Dot: grün = DONE, orange = PARTIAL, grau = TODO
                 int dot = switch (feat.status()) {
                     case DONE    -> 0xFF00FF00;
                     case PARTIAL -> 0xFFFFAA00;
                     case TODO    -> 0xFF888888;
                 };
                 g.fill(bx + 6, ry + 5, bx + 12, ry + 11, dot);
-
                 g.drawString(font, feat.displayName(), bx + 16, ry + 4, col, false);
-
-                // Kurzbeschreibung rechts (geclippt)
-                String desc = feat.description();
-                int descX = bx + 120;
-                if (descX < bx + bw - 10)
-                    g.drawString(font, desc, descX, ry + 4, generalConfigs.TEXT_GRAY, false);
             }
             g.disableScissor();
 
-            // Scrollbar-Indikator
-            if (eligibleFeats.size() > VISIBLE_FEATS) {
-                int trackH = FEAT_ROW_H * VISIBLE_FEATS;
-                int thumbH = Math.max(10, trackH * VISIBLE_FEATS / eligibleFeats.size());
-                int thumbY = listTop + featScroll * (trackH - thumbH) / (eligibleFeats.size() - VISIBLE_FEATS);
+            if (eligibleFeats.size() > visibleFeats) {
+                int trackH = FEAT_ROW_H * visibleFeats;
+                int thumbH = Math.max(10, trackH * visibleFeats / eligibleFeats.size());
+                int thumbY = listTop + featScroll * (trackH - thumbH) / (eligibleFeats.size() - visibleFeats);
                 g.fill(bx + bw - 5, listTop, bx + bw - 2, listTop + trackH, 0x44FFFFFF);
                 g.fill(bx + bw - 5, thumbY, bx + bw - 2, thumbY + thumbH, 0xAAFFFFFF);
             }
 
-            // Hover-Tooltip unter der Liste
-            if (hoveredFeat >= 0 && hoveredFeat < eligibleFeats.size()) {
-                FeatRegistry.FeatDef hf = eligibleFeats.get(hoveredFeat);
-                String statusLabel = switch (hf.status()) {
+            FeatRegistry.FeatDef shown = hoveredFeat >= 0 ? eligibleFeats.get(hoveredFeat) : selectedFeat;
+            if (shown != null) {
+                String statusLabel = switch (shown.status()) {
                     case DONE    -> "§a[Implemented]";
                     case PARTIAL -> "§6[Partial]";
                     case TODO    -> "§7[Not yet implemented]";
                 };
-                g.drawCenteredString(font, hf.germanName() + " — " + statusLabel,
-                        width / 2, listBot - 10, generalConfigs.TEXT_GRAY);
+                int detailY = listBot + 4;
+                g.drawString(font, shown.displayName() + " " + statusLabel, bx + 8, detailY,
+                        generalConfigs.COLOR_ACCENT_GOLD, false);
+                g.drawWordWrap(font, Component.literal(shown.description()), bx + 8, detailY + 11, bw - 16,
+                        generalConfigs.TEXT_GRAY);
             }
 
             // STAT_DUAL: zeige gewählte Stats
@@ -345,7 +340,7 @@ public class GenericChoicePopup extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         if (subState == SubState.FEAT_SELECT && eligibleFeats != null) {
-            int max = Math.max(0, eligibleFeats.size() - VISIBLE_FEATS);
+            int max = Math.max(0, eligibleFeats.size() - visibleFeats);
             featScroll = (int) Math.max(0, Math.min(max, featScroll - sy));
             return true;
         }

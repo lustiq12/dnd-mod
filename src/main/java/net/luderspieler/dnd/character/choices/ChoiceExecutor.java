@@ -133,6 +133,11 @@ public class ChoiceExecutor {
                     case "Brass Dragon", "Gold Dragon", "Red Dragon" -> "FIRE";
                     case "Green Dragon" -> "POISON";
                     case "Silver Dragon", "White Dragon" -> "COLD";
+                    case "Amethyst Dragon" -> "FORCE";
+                    case "Sapphire Dragon" -> "THUNDER";
+                    case "Emerald Dragon" -> "PSYCHIC";
+                    case "Crystal Dragon" -> "RADIANT";
+                    case "Topaz Dragon" -> "NECROTIC";
                     default -> "";
                 };
                 if (!damageType.isBlank()) {

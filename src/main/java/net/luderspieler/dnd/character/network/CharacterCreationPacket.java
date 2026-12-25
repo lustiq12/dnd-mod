@@ -4,6 +4,7 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityDataUtils;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.character.AttributeHandler;
+import net.luderspieler.dnd.character.LevelEvents;
 import net.luderspieler.dnd.character.choices.ChoiceUpdateSystem;
 import net.luderspieler.dnd.character.definition.RaceDefinition;
 import net.luderspieler.dnd.character.definition.SubraceDefinition;
@@ -90,7 +91,8 @@ public record CharacterCreationPacket(
             vars.QuickSpells = "";
 
             clearAllSpellLists(vars);
-            resetSpellSlots(cls, (int)vars.PlayerLevel);
+            vars.ProficiencyBonus = LevelEvents.getProficiencyBonus(1);
+            vars.Spellslots = resetSpellSlots(cls, 1);
 
 
             // 2. Proficiencies

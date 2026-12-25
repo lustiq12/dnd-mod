@@ -285,7 +285,7 @@ public class AbilityMethods_PlayerTriggered {
             Vec3 look = player.getViewVector(1.0F);
             Vec3 mouth = player.getEyePosition().add(look.scale(0.5)).subtract(0, 0.15, 0);
             // Dust and item particles ignore the velocity passed to sendParticles
-            if (type.equals("ACID") || type.equals("POISON")) {
+            if (type.equals("ACID") || type.equals("POISON") || type.equals("PSYCHIC")) {
                 AreaTargeting.spawnConeParticlesStepped(serverLevel, mouth, look, length, angle, particle, 40, 8);
             } else {
                 AreaTargeting.spawnConeParticles(serverLevel, mouth, look, angle, particle, 150, 0.25, 0.6);
@@ -302,7 +302,9 @@ public class AbilityMethods_PlayerTriggered {
             case "COLD"      -> SoundEvents.PLAYER_HURT_FREEZE;
             case "FIRE"      -> SoundEvents.BLAZE_SHOOT;
             case "LIGHTNING" -> SoundEvents.LIGHTNING_BOLT_IMPACT;
-            default          -> SoundEvents.SLIME_SQUISH;
+            case "THUNDER"   -> SoundEvents.LIGHTNING_BOLT_THUNDER;
+            case "POISON"    -> SoundEvents.SLIME_SQUISH;
+            default          -> SoundEvents.ILLUSIONER_CAST_SPELL;
         };
     }
 
@@ -313,6 +315,11 @@ public class AbilityMethods_PlayerTriggered {
             case "FIRE"      -> DndModDamageTypes.FIRE;
             case "LIGHTNING" -> DndModDamageTypes.LIGHTNING;
             case "POISON"    -> DndModDamageTypes.POISON;
+            case "FORCE"     -> DndModDamageTypes.FORCE;
+            case "THUNDER"   -> DndModDamageTypes.THUNDER;
+            case "PSYCHIC"   -> DndModDamageTypes.PSYCHIC;
+            case "RADIANT"   -> DndModDamageTypes.RADIANT;
+            case "NECROTIC"  -> DndModDamageTypes.NECROTIC;
             default          -> null;
         };
     }
@@ -324,6 +331,11 @@ public class AbilityMethods_PlayerTriggered {
             case "FIRE"      -> ParticleTypes.FLAME;
             case "LIGHTNING" -> ParticleTypes.ELECTRIC_SPARK;
             case "POISON"    -> new DustParticleOptions(0x3B7A1E, 1.4F);
+            case "FORCE"     -> ParticleTypes.END_ROD;
+            case "THUNDER"   -> ParticleTypes.CLOUD;
+            case "PSYCHIC"   -> ParticleTypes.WITCH;
+            case "RADIANT"   -> ParticleTypes.FIREWORK;
+            case "NECROTIC"  -> ParticleTypes.SMOKE;
             default          -> null;
         };
     }

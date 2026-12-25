@@ -169,11 +169,7 @@ public class ClassDetailScreen extends Screen {
             g.renderItem(stack, ix, itemRowY);
             if (mouseX >= ix && mouseX < ix + ITEM_SIZE && mouseY >= itemRowY && mouseY < itemRowY + ITEM_SIZE
                     && mouseY > topPos && mouseY < viewBottom && !stack.isEmpty()) {
-                List<Component> textLines = Screen.getTooltipFromItem(this.minecraft, stack);
-                Optional<TooltipComponent> tooltipImage = stack.getTooltipImage();
-                List<ClientTooltipComponent> finalTooltip = textLines.stream().map(Component::getVisualOrderText).map(ClientTooltipComponent::create).collect(java.util.stream.Collectors.toList());
-                tooltipImage.ifPresent(image -> finalTooltip.add(1, ClientTooltipComponent.create(image)));
-                g.renderTooltip(this.font, finalTooltip, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, ResourceLocation.withDefaultNamespace("textures/gui/tooltip_background.png"));
+                g.setTooltipForNextFrame(this.font, stack, mouseX, mouseY);
             }
         }
 

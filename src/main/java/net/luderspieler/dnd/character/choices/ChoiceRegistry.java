@@ -134,9 +134,11 @@ public class ChoiceRegistry {
                 yield all.stream().filter(o -> !chosenSet.contains(o)).collect(Collectors.toList());
             }
 
-            case "DRACONIC_ANCESTRY" -> List.of(
-                    "Black Dragon", "Blue Dragon", "Brass Dragon", "Bronze Dragon", "Copper Dragon",
-                    "Gold Dragon", "Green Dragon", "Red Dragon", "Silver Dragon", "White Dragon");
+            case "DRACONIC_ANCESTRY" -> switch (vars.PlayerSubrace) {
+                case "metallic" -> List.of("Gold Dragon", "Silver Dragon", "Bronze Dragon", "Copper Dragon", "Brass Dragon");
+                case "gem" -> List.of("Amethyst Dragon", "Sapphire Dragon", "Emerald Dragon", "Crystal Dragon", "Topaz Dragon");
+                default -> List.of("Red Dragon", "Blue Dragon", "Green Dragon", "Black Dragon", "White Dragon");
+            };
 
             case "ELEMENTAL_AFFINITY" -> List.of("Acid", "Cold", "Fire", "Lightning", "Poison");
 

@@ -15,6 +15,8 @@ import net.luderspieler.dnd.client.model.Modelscarecrow;
 
 import java.util.Map;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
 public class ScarecrowRenderer extends MobRenderer<ScarecrowEntity, LivingEntityRenderState, Modelscarecrow> {
 	private ScarecrowEntity entity = null;
 	private final ResourceLocation entityTexture = ResourceLocation.parse("dnd:textures/entities/scarecrow.png");
@@ -40,6 +42,11 @@ public class ScarecrowRenderer extends MobRenderer<ScarecrowEntity, LivingEntity
 	@Override
 	public ResourceLocation getTextureLocation(LivingEntityRenderState state) {
 		return entityTexture;
+	}
+
+	@Override
+	protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
+		poseStack.scale(0.95f, 0.95f, 0.95f);
 	}
 
 	private static final class AnimatedModel extends Modelscarecrow {

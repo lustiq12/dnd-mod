@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -31,10 +32,14 @@ public class NpcDialogScreen extends Screen {
     private static final int BUST_SIZE = 100;
     private static final int BUST_SCALE = 30;
     private static final int OPTION_ROW_H = 14;
+    private static final int OPTION_TEXT_X = 22;
+    private static final int LINE_H = 9;
+    private static final int TEXT_TOP = 16;
 
     private final int entityId;
     private String currentNodeId;
     private NpcConfiguration config;
+    private int npcScroll = 0;
 
     public NpcDialogScreen(int entityId, String nodeId) {
         super(Component.literal("Dialog"));
@@ -46,17 +51,42 @@ public class NpcDialogScreen extends Screen {
         return entityId;
     }
 
-    /** Player bubble height: normally BUBBLE_H, shrunk on small screens but never smaller than its option rows need. */
+    /** Both bubbles share one width that shrinks on narrow screens. */
+    private int bubbleW() {
+        return Math.max(100, Math.min(BUBBLE_W, this.width - BUST_SIZE - 40));
+    }
+
+    private List<FormattedCharSequence> optionLines(NpcDialogOption option) {
+        return this.font.split(Component.literal(option.text()), bubbleW() - OPTION_TEXT_X - 6);
+    }
+
+    private int optionRowH(NpcDialogOption option) {
+        return Math.max(OPTION_ROW_H, optionLines(option).size() * LINE_H + 5);
+    }
+
     private int playerBubbleH(NpcDialogNode node) {
-        int needed = 10 + (node == null ? 0 : node.options().size()) * OPTION_ROW_H + 6;
+        int needed = 16;
+        if (node != null) {
+            for (NpcDialogOption option : node.options()) needed += optionRowH(option);
+        }
         int base = Math.min(BUBBLE_H, Math.max(60, (this.height - 100) / 2));
         return Math.max(needed, base);
     }
 
-    /** NPC bubble height: normally BUBBLE_H, shrunk so it never overlaps the player bubble below it. */
+    private int npcTextH(NpcDialogNode node) {
+        if (node == null) return 0;
+        return TEXT_TOP + this.font.split(Component.literal(node.text()), bubbleW() - 12).size() * LINE_H + 6;
+    }
+
+    /** Grows with the text but never overlaps the player bubble below. */
     private int npcBubbleH(NpcDialogNode node) {
         int playerTop = this.height - playerBubbleH(node) - 40;
-        return Math.min(BUBBLE_H, Math.max(40, playerTop - 30));
+        int available = Math.max(40, playerTop - 30);
+        return Math.min(available, Math.max(BUBBLE_H, npcTextH(node)));
+    }
+
+    private int maxNpcScroll(NpcDialogNode node) {
+        return Math.max(0, npcTextH(node) - npcBubbleH(node));
     }
 
     @Override
@@ -68,6 +98,7 @@ public class NpcDialogScreen extends Screen {
 
     public void updateNode(String nodeId) {
         this.currentNodeId = nodeId;
+        this.npcScroll = 0;
         loadConfig();
         this.clearWidgets();
         rebuildOptionButtons();
@@ -86,19 +117,15 @@ public class NpcDialogScreen extends Screen {
         NpcDialogNode node = currentNode();
         if (node == null) return;
 
-        int busX = this.width - BUST_SIZE - 20;
-        int bubbleX = busX - BUBBLE_W - 10;
-        int bubbleY = this.height - playerBubbleH(node) - 40;
+        int bubbleX = this.width - BUST_SIZE - 20 - bubbleW() - 10;
+        int rowY = this.height - playerBubbleH(node) - 40 + 10;
 
         List<NpcDialogOption> options = node.options();
-
         for (int i = 0; i < options.size(); i++) {
             final int optionIndex = i;
-            int rowY = bubbleY + 10 + i * OPTION_ROW_H;
-
-            // Button sits at bubbleX + 6 (width 12), the text starts right behind it at bubbleX + 22
             this.addRenderableWidget(Button.builder(Component.literal(">"), b -> chooseOption(optionIndex))
                     .bounds(bubbleX + 6, rowY, 12, 12).build());
+            rowY += optionRowH(options.get(i));
         }
     }
 
@@ -140,14 +167,26 @@ public class NpcDialogScreen extends Screen {
 
         int bubbleX = busX + BUST_SIZE + 10;
         int bubbleY = busY;
+        int bubbleW = bubbleW();
         int bubbleH = npcBubbleH(node);
-        g.fill(bubbleX, bubbleY, bubbleX + BUBBLE_W, bubbleY + bubbleH, generalConfigs.COLOR_PANEL_BG);
-        generalConfigs.renderGreenEdge(g, bubbleX, bubbleY, BUBBLE_W, bubbleH);
+        g.fill(bubbleX, bubbleY, bubbleX + bubbleW, bubbleY + bubbleH, generalConfigs.COLOR_PANEL_BG);
+        generalConfigs.renderGreenEdge(g, bubbleX, bubbleY, bubbleW, bubbleH);
 
         String name = config != null ? config.displayName() : "";
-        g.drawString(this.font, name, bubbleX + 6, bubbleY + 4, generalConfigs.COLOR_ACCENT_GOLD, false);
-        if (node != null) {
-            g.drawWordWrap(this.font, Component.literal(node.text()), bubbleX + 6, bubbleY + 16, BUBBLE_W - 12, generalConfigs.TEXT_WHITE);
+        g.drawString(this.font, this.font.plainSubstrByWidth(name, bubbleW - 12), bubbleX + 6, bubbleY + 4,
+                generalConfigs.COLOR_ACCENT_GOLD, false);
+        if (node == null) return;
+
+        g.enableScissor(bubbleX + 1, bubbleY + TEXT_TOP - 1, bubbleX + bubbleW - 1, bubbleY + bubbleH - 2);
+        int y = bubbleY + TEXT_TOP - npcScroll;
+        for (FormattedCharSequence line : this.font.split(Component.literal(node.text()), bubbleW - 12)) {
+            g.drawString(this.font, line, bubbleX + 6, y, generalConfigs.TEXT_WHITE, false);
+            y += LINE_H;
+        }
+        g.disableScissor();
+
+        if (maxNpcScroll(node) > 0) {
+            g.drawString(this.font, "↕", bubbleX + bubbleW - 9, bubbleY + 4, generalConfigs.TEXT_GRAY, false);
         }
     }
 
@@ -155,18 +194,23 @@ public class NpcDialogScreen extends Screen {
         int busX = this.width - BUST_SIZE - 20;
         int busY = this.height - BUST_SIZE - 40;
 
-        int bubbleX = busX - BUBBLE_W - 10;
+        int bubbleW = bubbleW();
+        int bubbleX = busX - bubbleW - 10;
         int bubbleH = playerBubbleH(node);
         int bubbleY = this.height - bubbleH - 40;
 
-        g.fill(bubbleX, bubbleY, bubbleX + BUBBLE_W, bubbleY + bubbleH, generalConfigs.COLOR_PANEL_BG);
-        generalConfigs.renderGreenEdge(g, bubbleX, bubbleY, BUBBLE_W, bubbleH);
+        g.fill(bubbleX, bubbleY, bubbleX + bubbleW, bubbleY + bubbleH, generalConfigs.COLOR_PANEL_BG);
+        generalConfigs.renderGreenEdge(g, bubbleX, bubbleY, bubbleW, bubbleH);
 
         if (node != null) {
-            List<NpcDialogOption> options = node.options();
-            for (int i = 0; i < options.size(); i++) {
-                int rowY = bubbleY + 10 + i * OPTION_ROW_H;
-                g.drawString(this.font, options.get(i).text(), bubbleX + 22, rowY, generalConfigs.TEXT_WHITE, false);
+            int rowY = bubbleY + 10;
+            for (NpcDialogOption option : node.options()) {
+                int y = rowY + 2;
+                for (FormattedCharSequence line : optionLines(option)) {
+                    g.drawString(this.font, line, bubbleX + OPTION_TEXT_X, y, generalConfigs.TEXT_WHITE, false);
+                    y += LINE_H;
+                }
+                rowY += optionRowH(option);
             }
         }
 
@@ -186,6 +230,13 @@ public class NpcDialogScreen extends Screen {
                 -1f, -1f,
                 living
         );
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        int max = maxNpcScroll(currentNode());
+        npcScroll = Math.max(0, Math.min(max, npcScroll - (int) (sy * LINE_H)));
+        return true;
     }
 
     @Override

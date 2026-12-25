@@ -46,6 +46,7 @@ public class ScarecrowEntity extends Monster {
 		super(type, world);
 		xpReward = 0;
 		setNoAi(false);
+		refreshDimensions();
 	}
 
 	@Override
@@ -173,6 +174,11 @@ public class ScarecrowEntity extends Monster {
 	public void baseTick() {
 		super.baseTick();
 		ScareCrowIdleCooldownProcedure.execute(this);
+	}
+
+	@Override
+	public EntityDimensions getDefaultDimensions(Pose pose) {
+		return super.getDefaultDimensions(pose).scale(0.95f);
 	}
 
 	public static void init(RegisterSpawnPlacementsEvent event) {

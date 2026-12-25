@@ -16,10 +16,10 @@
       "fixedValue": false
     },
     "visualScale": {
-      "fixedValue": 1.0
+      "fixedValue": 0.95
     },
     "boundingBoxScale": {
-      "fixedValue": 1.0
+      "fixedValue": 0.95
     },
     "modelLayers": [],
     "animations": [

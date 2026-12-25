@@ -2057,6 +2057,30 @@
         ]
       },
       "path": "~/NPC"
+    },
+    {
+      "name": "QuickSpell",
+      "type": "keybind",
+      "compiles": true,
+      "locked_code": true,
+      "registry_name": "quick_spell",
+      "metadata": {
+        "files": [
+          "src/main/java/net/luderspieler/dnd/network/QuickSpellMessage.java"
+        ]
+      }
+    },
+    {
+      "name": "QuickAbility",
+      "type": "keybind",
+      "compiles": true,
+      "locked_code": true,
+      "registry_name": "quick_ability",
+      "metadata": {
+        "files": [
+          "src/main/java/net/luderspieler/dnd/network/QuickAbilityMessage.java"
+        ]
+      }
     }
   ],
   "variable_elements": [
@@ -2377,6 +2401,18 @@
       "type": "string",
       "scope": "player_persistent",
       "value": "\"\""
+    },
+    {
+      "name": "QuickSpells",
+      "type": "string",
+      "scope": "player_persistent",
+      "value": "\"\""
+    },
+    {
+      "name": "QuickAbilities",
+      "type": "string",
+      "scope": "player_persistent",
+      "value": "\"\""
     }
   ],
   "sound_elements": [
@@ -2436,9 +2472,7 @@
     ],
     "ITEMS:mod:shields": [
       "Items.SHIELD"
-    ],
-    "ITEMS:minecraft:enchantable/durability": [],
-    "ITEMS:dnd:spear_repair_items": []
+    ]
   },
   "tab_element_order": {},
   "language_map": {
@@ -2539,7 +2573,9 @@
       "item.dnd.solar_spawn_egg": "Solar Spawn Egg",
       "entity.dnd.solar": "Solar",
       "item.dnd.shady_dwarf_spawn_egg": "Shady Dwarf Spawn Egg",
-      "entity.dnd.shady_dwarf": "Shady Dwarf"
+      "entity.dnd.shady_dwarf": "Shady Dwarf",
+      "key.dnd.quick_spell": "Quick Spell",
+      "key.dnd.quick_ability": "Quick Ability"
     }
   },
   "metadata": {

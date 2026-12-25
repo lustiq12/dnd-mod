@@ -68,13 +68,13 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
             } else if (level > 0 && !player.isCreative()) {
                 String slots = vars.Spellslots != null ? vars.Spellslots.replace("\"", "") : "000000000";
                 int slotIndex = level - 1;
-                if (slots.length() <= slotIndex) return;
-                int slotCount = slots.charAt(slotIndex) - '0';
+                int slotCount = slots.length() > slotIndex ? slots.charAt(slotIndex) - '0' : 0;
                 if (slotCount < 1) {
-                    player.displayClientMessage(Component.literal("§cNo spell slots available!"), true);
+                    player.displayClientMessage(Component.literal("§cNo Grade " + level + " spell slots left!"), true);
                     return;
                 }
                 char[] arr = slots.toCharArray();
+
                 arr[slotIndex] = (char) ('0' + (slotCount - 1));
                 vars.Spellslots = new String(arr);
                 vars.markSyncDirty();
