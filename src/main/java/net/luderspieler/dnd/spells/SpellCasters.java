@@ -228,10 +228,7 @@ public class SpellCasters {
 
         Vec3 end = hit != null ? hit.getLocation() : eye.add(look.scale(maxDist));
         double length = eye.distanceTo(end);
-        for (double d = 1.0; d < length; d += 0.5) {
-            Vec3 p = eye.add(look.scale(d));
-            level.sendParticles(particle, p.x, p.y - 0.15, p.z, 1, 0, 0, 0, 0);
-        }
+        SpellFx.helix(level, particle, eye.add(look).subtract(0, 0.15, 0), end, 0.25, length / 4, 3);
         level.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
                 SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 1.0F, 1.2F);
 
@@ -464,17 +461,7 @@ public class SpellCasters {
     }
     public static void castMagicMissile(ServerPlayer caster, LivingEntity target) {
         if (target == null) return;
-        // 3 darts of 1d4+1 force, max roll, doubled
         hurtTyped(caster, target, "FORCE", 3 * 5 * 2.0F);
-        if (caster.level() instanceof ServerLevel level) {
-            Vec3 from = caster.getEyePosition().subtract(0, 0.15, 0);
-            Vec3 center = target.getBoundingBox().getCenter();
-            for (int i = 0; i < 3; i++) {
-                Vec3 offset = new Vec3((level.random.nextDouble() - 0.5) * 0.6,
-                        (level.random.nextDouble() - 0.5) * 0.6, (level.random.nextDouble() - 0.5) * 0.6);
-                spawnTrail(level, from, center.add(offset), ParticleTypes.END_ROD);
-            }
-        }
     }
     public static void castProtectionFromEvilAndGood(ServerPlayer p) { /* Implement Logic */ }
     public static void castPurifyFoodAndDrink(ServerPlayer p) { /* Implement Logic */ }
@@ -699,19 +686,6 @@ public class SpellCasters {
         for (double i = 0; i < range; i += 0.5) {
             Vec3 point = start.add(direction.scale(i));
 
-            // Partikel-Effekt: Erzeugt Sparks in einem 1m Radius um den aktuellen Punkt der Linie
-            for (int j = 0; j < 5; j++) {
-                double offsetX = (level.random.nextDouble() - 0.5) * 2.0 * radius;
-                double offsetY = (level.random.nextDouble() - 0.5) * 2.0 * radius;
-                double offsetZ = (level.random.nextDouble() - 0.5) * 2.0 * radius;
-
-                ((ServerLevel) level).sendParticles(
-                        ParticleTypes.ELECTRIC_SPARK,
-                        point.x + offsetX, point.y + offsetY, point.z + offsetZ,
-                        50, 0, 0, 0, 0.0
-                );
-            }
-
             java.util.Set<LivingEntity> hitEntities = new java.util.HashSet<>();
             DamageSource lightningDamage = level.damageSources().playerAttack(p);
 
@@ -897,7 +871,7 @@ public class SpellCasters {
         ParticleOptions particle = particleFor(type);
         Vec3 from = caster.getEyePosition().subtract(0, 0.15, 0);
         Vec3 center = target.getBoundingBox().getCenter();
-        if (caster.level() instanceof ServerLevel level) spawnTrail(level, from, center, particle);
+        if (caster.level() instanceof ServerLevel level) SpellFx.lightning(level, particle, from, center);
 
         var others = new java.util.ArrayList<>(target.level().getEntitiesOfClass(LivingEntity.class,
                 target.getBoundingBox().inflate(10.0), e -> e != caster && e != target && e.isAlive()));
@@ -906,7 +880,7 @@ public class SpellCasters {
             LivingEntity next = others.get(i);
             hurtTyped(caster, next, type, damage);
             if (caster.level() instanceof ServerLevel level) {
-                spawnTrail(level, center, next.getBoundingBox().getCenter(), particle);
+                SpellFx.lightning(level, particle, center, next.getBoundingBox().getCenter());
             }
         }
     }
@@ -1010,7 +984,8 @@ public class SpellCasters {
         for (int i = 0; i < 4; i++) {
             Vec3 point = i == 0 ? middle : middle.add(
                     (level.random.nextDouble() - 0.5) * 16, 0, (level.random.nextDouble() - 0.5) * 16);
-            DndMod.queueServerWork(i * 8, () -> meteorImpact(level, caster, point, fireType, damage, hit));
+            DndMod.queueServerWork(i * 8, () -> SpellFx.meteor(level, point));
+            DndMod.queueServerWork(i * 8 + SpellFx.METEOR_FALL_TICKS, () -> meteorImpact(level, caster, point, fireType, damage, hit));
         }
     }
 
@@ -1146,6 +1121,9 @@ public class SpellCasters {
             for (int h = 0; h < 4; h++) {
                 level.sendParticles(ParticleTypes.FLAME, p.x, p.y + h * 1.5, p.z, 2, 0.2, 0.3, 0.2, 0.01);
             }
+
+            if (level.random.nextInt(5) == 0) level.sendParticles(ParticleTypes.LAVA, p.x, p.y, p.z, 1, 0.2, 0.1, 0.2, 0);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + 5, p.z, 1, 0.2, 0.3, 0.2, 0.01);
         }
 
         AABB box = new AABB(a.x, a.y - 1, a.z, b.x, a.y + 6, b.z).inflate(1.5, 0, 1.5);

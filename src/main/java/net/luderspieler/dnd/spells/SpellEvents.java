@@ -33,6 +33,7 @@ public class SpellEvents {
                     event.setCanceled(true);
 
                     Vec3 hitPos = event.getRayTraceResult().getLocation();
+                    SpellVisuals.impact(world, "FIREBALL", hitPos);
                     double radius = 6.0; // Der Radius für die Fireball-Explosion
 
                     // 2. Alle LivingEntities im Umkreis finden
@@ -76,6 +77,7 @@ public class SpellEvents {
                             if (damageType.equals("FIRE")) target.setRemainingFireTicks(100);
                         }
                     }
+                    SpellVisuals.impact(world, "FIRE_BOLT", event.getRayTraceResult().getLocation());
                     fireball.discard();
                 }
             }
@@ -113,7 +115,7 @@ public class SpellEvents {
                         }
                     }
 
-                    // Projektil entfernen
+                    SpellVisuals.impact(world, "RAY_OF_FROST", event.getRayTraceResult().getLocation());
                     arrow.discard();
                 }
             }
@@ -125,6 +127,7 @@ public class SpellEvents {
         if (event.getEntity() instanceof LargeFireball fireball) {
             CompoundTag nbt = fireball.getPersistentData();
             if (nbt.contains("spell_max_range")) {
+                SpellVisuals.projectileTrail(fireball, nbt.getString("spell_name").orElse(""));
                 double maxRange = nbt.getDouble("spell_max_range").orElse(0.0);
                 double startX = nbt.getDouble("spell_start_x").orElse(0.0);
                 double startY = nbt.getDouble("spell_start_y").orElse(0.0);
@@ -137,6 +140,7 @@ public class SpellEvents {
         } else if (event.getEntity() instanceof AbstractArrow arrow) {
             CompoundTag nbt = arrow.getPersistentData();
             if (nbt.contains("spell_max_range")) {
+                SpellVisuals.projectileTrail(arrow, nbt.getString("spell_name").orElse(""));
                 double maxRange = nbt.getDouble("spell_max_range").orElse(0.0);
                 double startX = nbt.getDouble("spell_start_x").orElse(0.0);
                 double startY = nbt.getDouble("spell_start_y").orElse(0.0);

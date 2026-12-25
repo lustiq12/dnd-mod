@@ -16,6 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -88,7 +89,9 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
 
             // 3. Ausführung - erst NACH erfolgreicher Validierung
             boolean tides = WildMagic.consumeTides(player, level);
+            Vec3 origin = player.position();
             CastSpellProcedure.execute(player, pkt.spellId(), level);
+            if (!vars.TargetingMode) SpellVisuals.onSelfCast(player, pkt.spellId(), origin);
             WildMagic.onSpellCast(player, level, tides);
 
             // Targeting spells finish on click; their metamagic flags are cleared in resetTargeting

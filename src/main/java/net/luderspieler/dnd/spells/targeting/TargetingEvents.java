@@ -4,6 +4,7 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.AbilityMethods_PlayerTrig
 import net.luderspieler.dnd.network.AirClickPacket;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.spells.SpellCasters;
+import net.luderspieler.dnd.spells.SpellVisuals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -164,6 +165,7 @@ public class TargetingEvents {
     }
 
     private static void castSelectedSpell(ServerPlayer player, DndModVariables.PlayerVariables vars, LivingEntity target) {
+        SpellVisuals.onCast(player, vars.TargetingSpell, target);
         switch (vars.TargetingSpell) {
             case "FIREBALL" -> SpellCasters.castFireball(player, vars.TargetingRange);
             case "FIRE_BOLT" -> SpellCasters.castFireBolt(player, vars.TargetingRange);
@@ -205,6 +207,7 @@ public class TargetingEvents {
     }
 
     private static void castBlockSpell(ServerPlayer player, String spell, BlockPos clicked, BlockPos adjacent) {
+        SpellVisuals.onBlockCast(player, spell, adjacent);
         switch (spell) {
             case "LIGHT" -> SpellCasters.castLight(player, clicked, adjacent);
             case "ICE_STORM" -> SpellCasters.castIceStorm(player, adjacent);
