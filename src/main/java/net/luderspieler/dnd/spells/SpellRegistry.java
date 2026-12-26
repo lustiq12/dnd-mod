@@ -14,7 +14,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -30,16 +32,22 @@ import static net.luderspieler.dnd.spells.Spells.Grade9.*;
 /** One entry per implemented spell. Spells without an entry show up as unfinished. */
 public final class SpellRegistry {
 
-    private enum Targeting { SELF, ENTITY, AIM, BLOCK }
+    private enum Targeting { SELF, ENTITY, AIM, BLOCK, DIRECTION }
 
-    private record Entry(Targeting targeting, double range, int targets, Consumer<SpellContext> cast) {}
+    // group is set for spells that need all targets at once
+    private record Entry(Targeting targeting, double range, int targets, Consumer<SpellContext> cast,
+                         BiConsumer<ServerPlayer, List<LivingEntity>> group) {}
 
     private static final Map<String, Entry> SPELLS = new HashMap<>();
+
+    private static final Set<String> SELF_ALLOWED = Set.of(
+            "CURE_WOUNDS", "HEALING_WORD", "HEAL", "AID", "FEATHER_FALL", "INVISIBILITY", "GREATER_INVISIBILITY",
+            "LESSER_RESTORATION", "LEVITATE", "FLY", "HASTE", "WATER_BREATHING", "RESTORE_BALANCE", "BASTION_OF_LAW");
 
     static {
         // Cantrips
         entity(CHILL_TOUCH, 2, SimpleDamage.flat("NECROTIC", 10.0F)
-                .fx((c, p) -> SpellVisuals.skeletalHand(c.level(), c.caster(), center(c))));
+                .fx((c, p) -> SpellFx.skeletalHand(c.level(), c.caster(), center(c))));
         aim(FIRE_BOLT, 36, SimpleDamage.cantrip("FIRE", 10, 1.0F).burns(100)
                 .fx((c, p) -> {
                     SpellFx.line(c.level(), p, c.hand(), c.hitPos(), 0.3);
@@ -71,9 +79,7 @@ public final class SpellRegistry {
                     SpellFx.sphere(c.level(), p, center(c), 1.2, 60);
                 })
                 .sound(SoundEvents.GLASS_BREAK, 1.0F, 1.4F));
-        entity(MAGIC_MISSILE, 36, SimpleDamage.flat("FORCE", 30.0F)
-                .fx((c, p) -> missiles(c))
-                .sound(SoundEvents.ILLUSIONER_CAST_SPELL, 0.8F, 1.8F));
+        group(MAGIC_MISSILE, 36, 3, SpellCasters::castMagicMissile);
         entity(INFLICT_WOUNDS, 2, SimpleDamage.flat("NECROTIC", 18.5F)
                 .fx((c, p) -> {
                     SpellFx.helix(c.level(), SpellFx.dust(0x1A0A24, 1.4F), c.hand(), center(c), 0.3, 3, 3);
@@ -83,7 +89,7 @@ public final class SpellRegistry {
         entity(CURE_WOUNDS, 2, SpellCasters::castCureWounds);
         entity(HEALING_WORD, 18, SpellCasters::castHealingWord);
         entity(FEATHER_FALL, 18, 5, SpellCasters::castFeatherFall);
-        self(BURNING_HANDS, SpellCasters::castBurningHands);
+        direction(BURNING_HANDS, SpellCasters::castBurningHands);
         self(FALSE_LIFE, SpellCasters::castFalseLife);
         self(MAGE_ARMOR, SpellCasters::castMageArmor);
         self(SHIELD, SpellCasters::castShield);
@@ -107,7 +113,7 @@ public final class SpellRegistry {
         entity(LESSER_RESTORATION, 2, SpellCasters::castRestoration);
         entity(LEVITATE, 18, SpellCasters::castLevitate);
         self(MIRROR_IMAGE, SpellCasters::castMirrorImage);
-        self(MISTY_STEP, SpellCasters::castMistyStep);
+        direction(MISTY_STEP, SpellCasters::castMistyStep);
 
         // Grade 3
         aim(FIREBALL, 45, SpellCasters::castFireball);
@@ -123,12 +129,12 @@ public final class SpellRegistry {
                 .fx((c, p) -> blight(c))
                 .sound(SoundEvents.ELDER_GUARDIAN_CURSE, 0.8F, 0.7F));
         entity(GREATER_INVISIBILITY, 2, SpellCasters::castGreaterInvisibility);
-        self(DIMENSION_DOOR, SpellCasters::castDimensionDoor);
+        direction(DIMENSION_DOOR, SpellCasters::castDimensionDoor);
         block(ICE_STORM, 90, c -> SpellCasters.castIceStorm(c.caster(), c.adjacent()));
         block(WALL_OF_FIRE, 36, c -> SpellCasters.castWallOfFire(c.caster(), c.adjacent()));
 
         // Grade 5
-        self(CONE_OF_COLD, SpellCasters::castConeOfCold);
+        direction(CONE_OF_COLD, SpellCasters::castConeOfCold);
         entity(TELEKINESIS, 20, SpellCasters::castTelekinesis);
 
         // Grade 6
@@ -153,11 +159,15 @@ public final class SpellRegistry {
 
     private static void register(Enum<?> spell, Targeting targeting, double range, int targets,
                                  Consumer<SpellContext> cast) {
-        SPELLS.put(spell.name(), new Entry(targeting, range, targets, cast));
+        SPELLS.put(spell.name(), new Entry(targeting, range, targets, cast, null));
     }
 
     private static void self(Enum<?> spell, Consumer<ServerPlayer> cast) {
         register(spell, Targeting.SELF, 0, 0, c -> cast.accept(c.caster()));
+    }
+
+    private static void direction(Enum<?> spell, Consumer<ServerPlayer> cast) {
+        register(spell, Targeting.DIRECTION, 0, 0, c -> cast.accept(c.caster()));
     }
 
     private static void entity(Enum<?> spell, double range, int targets, BiConsumer<ServerPlayer, LivingEntity> cast) {
@@ -170,6 +180,11 @@ public final class SpellRegistry {
 
     private static void entity(Enum<?> spell, double range, SimpleDamage damage) {
         register(spell, Targeting.ENTITY, range, 1, damage);
+    }
+
+    private static void group(Enum<?> spell, double range, int targets,
+                              BiConsumer<ServerPlayer, List<LivingEntity>> cast) {
+        SPELLS.put(spell.name(), new Entry(Targeting.ENTITY, range, targets, null, cast));
     }
 
     private static void aim(Enum<?> spell, double range, Consumer<SpellContext> cast) {
@@ -186,40 +201,60 @@ public final class SpellRegistry {
         return SPELLS.containsKey(spellId);
     }
 
-    /** Starts a cast: self spells run at once, the others wait for the player to pick a target. */
-    public static void start(ServerPlayer player, String spellId) {
+    public static boolean allowsSelf(String id) {
+        return SELF_ALLOWED.contains(id);
+    }
+
+    /** quick = cast from the quick wheel: aimed and directional spells fire at once. */
+    public static void start(ServerPlayer player, String spellId, boolean quick) {
         Entry entry = SPELLS.get(spellId);
         if (entry == null) {
             player.sendSystemMessage(Component.literal("[DnD] This spell isn't implemented yet."));
             return;
         }
         switch (entry.targeting()) {
-            case SELF -> {
-                Vec3 origin = player.position();
-                entry.cast().accept(new SpellContext(player, null, null, null, 0, null));
-                SpellVisuals.onSelfCast(player, spellId, origin);
+            case SELF -> SpellCost.run(player, () -> entry.cast().accept(selfContext(player)));
+            case DIRECTION -> {
+                if (quick) SpellCost.run(player, () -> entry.cast().accept(selfContext(player)));
+                else SpellCasterHelper.startTargetingDirection(player, spellId);
+            }
+            case AIM -> {
+                if (quick) {
+                    double range = SpellCasterHelper.applyDistantSpell(player, entry.range());
+                    SpellCost.run(player, () -> entry.cast().accept(SpellContext.aimed(player, range)));
+                } else {
+                    SpellCasterHelper.loadSpellForTargeting(player, spellId, entry.range());
+                }
             }
             case ENTITY -> SpellCasterHelper.startTargeting(player, entry.range(), entry.targets(), spellId);
-            case AIM -> SpellCasterHelper.loadSpellForTargeting(player, spellId, entry.range());
             case BLOCK -> SpellCasterHelper.startTargetingBlock(player, entry.range(), spellId);
         }
     }
 
-    public static void castAtTarget(ServerPlayer player, String spellId, LivingEntity target, double range) {
+    public static void castAtTargets(ServerPlayer player, String spellId, List<LivingEntity> targets, double range) {
         Entry entry = SPELLS.get(spellId);
         if (entry == null) return;
-        SpellContext ctx = entry.targeting() == Targeting.AIM
-                ? SpellContext.aimed(player, range)
-                : new SpellContext(player, target, null, null, range, null);
-        SpellVisuals.onCast(player, spellId, ctx.target());
-        entry.cast().accept(ctx);
+        if (entry.targeting() == Targeting.AIM) {
+            entry.cast().accept(SpellContext.aimed(player, range));
+        } else if (entry.targeting() == Targeting.DIRECTION) {
+            entry.cast().accept(selfContext(player));
+        } else if (entry.group() != null) {
+            entry.group().accept(player, targets);
+        } else {
+            for (LivingEntity target : targets) {
+                entry.cast().accept(new SpellContext(player, target, null, null, range, null));
+            }
+        }
     }
 
     public static void castAtBlock(ServerPlayer player, String spellId, BlockPos clicked, BlockPos adjacent) {
         Entry entry = SPELLS.get(spellId);
         if (entry == null) return;
-        SpellVisuals.onBlockCast(player, spellId, adjacent);
         entry.cast().accept(new SpellContext(player, null, clicked, adjacent, entry.range(), null));
+    }
+
+    private static SpellContext selfContext(ServerPlayer player) {
+        return new SpellContext(player, null, null, null, 0, null);
     }
 
     // ── Larger effects of simple damage spells ──
@@ -236,15 +271,6 @@ public final class SpellRegistry {
                     level.random.nextDouble() - 0.5, (level.random.nextDouble() - 0.5) * 1.5);
             SpellFx.travel(c.hand(), spread, 8, pos ->
                     level.sendParticles(p, pos.x, pos.y, pos.z, 4, 0.15, 0.15, 0.15, 0));
-        }
-    }
-
-    private static void missiles(SpellContext c) {
-        Vec3 side = c.caster().getViewVector(1.0F).cross(new Vec3(0, 1, 0)).normalize();
-        for (int i = -1; i <= 1; i++) {
-            Vec3 bend = side.scale(i * 2.5).add(0, i == 0 ? 2.0 : 0.6, 0);
-            SpellFx.later((i + 1) * 3, () ->
-                    SpellVisuals.arc(c.level(), SpellFx.dust(0x6FB7FF, 1.4F), c.hand(), center(c), bend, 10));
         }
     }
 

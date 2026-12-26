@@ -6,6 +6,7 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.character.AttributeHandler;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.quickwheel.QuickWheelData;
+import net.luderspieler.dnd.spells.SpellCost;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -46,11 +47,12 @@ public class SpellCasterHelper {
         vars.TargetingAmount = (double) amount;
         vars.TargetingSpell = actionName;
         vars.targetUUIDS = "";
+        SpellCost.discard(vars);
         vars.markSyncDirty();
     }
 
     /** DISTANT_SPELL — Reichweite verdoppeln (oder Touch → 30ft, hier vereinfacht: ×2). */
-    private static double applyDistantSpell(ServerPlayer player, double baseRange) {
+    public static double applyDistantSpell(ServerPlayer player, double baseRange) {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
         if (!AbilityDataUtils.getBool(vars, "DISTANT_SPELL_active")) return baseRange;
         AbilityDataUtils.set(vars, "DISTANT_SPELL_active", false);
@@ -170,6 +172,16 @@ public class SpellCasterHelper {
         vars.markSyncDirty();
     }
 
+    public static void startTargetingDirection(ServerPlayer player, String spellName) {
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        vars.TargetingMode = true;
+        vars.TargetingModeType = "DIRECTION";
+        vars.TargetingRange = 0;
+        vars.TargetingSpell = spellName;
+        vars.targetUUIDS = "";
+        vars.markSyncDirty();
+    }
+
     public static void startTargetingBlock(ServerPlayer player, double range, String spellName) {
         range = applyDistantSpell(player, range);
 
@@ -284,7 +296,7 @@ public class SpellCasterHelper {
         onComplete.accept(targets);
     }
 
-    private static LivingEntity getLookingAtEntity(ServerPlayer player, double range) {
+     public static LivingEntity getLookingAtEntity(ServerPlayer player, double range) {
         Vec3 eyePos = player.getEyePosition();
         Vec3 lookVec = player.getViewVector(1.0F);
         HitResult blockHit = player.pick(range, 0.0f, false);
@@ -319,7 +331,7 @@ public class SpellCasterHelper {
         vars.TargetingSpell = "";
         vars.targetUUIDS = "";
         vars.markSyncDirty();
-        clearRemainingMetamagicFlags(player);
+        SpellCost.discard(vars);
     }
 
     public static void sendGlowPacket(ServerPlayer caster, Entity target, boolean active) {

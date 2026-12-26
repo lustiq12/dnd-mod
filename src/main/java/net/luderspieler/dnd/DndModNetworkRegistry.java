@@ -5,7 +5,6 @@ import net.luderspieler.dnd.character.network.CharacterCreationPacket;
 import net.luderspieler.dnd.character.network.KeepCharacterPacket;
 import net.luderspieler.dnd.character.network.OpenCreationGuiPacket;
 import net.luderspieler.dnd.character.choices.ExecuteChoicePacket;
-import net.luderspieler.dnd.network.AirClickPacket;
 import net.luderspieler.dnd.network.CoinBagScrollPacket;
 import net.luderspieler.dnd.npc.network.ChooseNpcDialogOptionPacket;
 import net.luderspieler.dnd.npc.network.CloseNpcDialogPacket;
@@ -15,6 +14,7 @@ import net.luderspieler.dnd.quickwheel.QuickSlotAssignPacket;
 import net.luderspieler.dnd.rests.*;
 import net.luderspieler.dnd.spells.CastSpellPacket;
 import net.luderspieler.dnd.spells.PrepareSpellsPacket;
+import net.luderspieler.dnd.spells.targeting.TargetingInputPacket;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -56,9 +56,9 @@ public class DndModNetworkRegistry {
                 PrepareSpellsPacket::handle);
 
         reg.playToServer(
-                AirClickPacket.TYPE,
-                AirClickPacket.CODEC,
-                AirClickPacket::handle);
+                TargetingInputPacket.TYPE,
+                TargetingInputPacket.CODEC,
+                TargetingInputPacket::handle);
 
         reg.playToServer(
                 ExecuteChoicePacket.TYPE,

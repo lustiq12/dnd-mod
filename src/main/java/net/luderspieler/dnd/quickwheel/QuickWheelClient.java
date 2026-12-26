@@ -10,6 +10,7 @@ import net.luderspieler.dnd.knockout.KnockoutManager;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.resources.ResourceManager;
 import net.luderspieler.dnd.spells.CastSpellPacket;
+import net.luderspieler.dnd.spells.targeting.TargetingClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -77,6 +78,7 @@ public class QuickWheelClient {
         String ring = activeRing(mc);
         if (ring == null) return;
 
+        if (TargetingClient.latchAttack()) activate(mc, ring);
         event.setCanceled(true);
         event.setSwingHand(false);
         activate(mc, ring);
@@ -91,6 +93,7 @@ public class QuickWheelClient {
         QuickWheelData.Slot slot = QuickWheelData.parse(spell ? vars.QuickSpells : vars.QuickAbilities)[spell ? spellIndex : abilityIndex];
         if (slot.isEmpty()) return;
 
+        CastSpellPacket.sendQuick(slot.id(), slot.grade(), slot.extra());
         if (spell) {
             CastSpellPacket.send(slot.id(), slot.grade(), slot.extra());
         } else {

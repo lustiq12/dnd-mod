@@ -5,6 +5,8 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -161,5 +163,53 @@ public final class SpellFx {
             level.sendParticles(ParticleTypes.LAVA, pos.x, pos.y, pos.z, 4, 0.3, 0.3, 0.3, 0);
         });
         level.playSound(null, target.x, target.y, target.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 3.0F, 0.5F);
+    }
+
+    static void arc(ServerLevel level, ParticleOptions p, Vec3 from, Vec3 to, Vec3 bend, int ticks) {
+        Vec3 control = from.add(to).scale(0.5).add(bend);
+        for (int t = 0; t < ticks; t++) {
+            int step = t;
+            SpellFx.later(t, () -> {
+                Vec3 a = bezier(from, control, to, (double) step / ticks);
+                Vec3 b = bezier(from, control, to, (double) (step + 1) / ticks);
+                SpellFx.line(level, p, a, b, 0.15);
+                SpellFx.point(level, ParticleTypes.END_ROD, b);
+            });
+        }
+    }
+
+    private static Vec3 bezier(Vec3 a, Vec3 control, Vec3 b, double t) {
+        return a.scale((1 - t) * (1 - t)).add(control.scale(2 * (1 - t) * t)).add(b.scale(t * t));
+    }
+
+    /** Ghostly hand that reaches out of the caster and closes on the target. */
+    static void skeletalHand(ServerLevel level, ServerPlayer caster, Vec3 target) {
+        Vec3 dir = caster.getViewVector(1.0F).normalize();
+        Vec3 right = dir.cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 up = right.cross(dir).normalize();
+        ParticleOptions bone = SpellFx.dust(0xB8FFF0, 0.8F);
+
+        for (int step = 0; step < 3; step++) {
+            double curl = step * 0.3;
+            SpellFx.later(step * 4, () -> {
+                Vec3 palm = target.subtract(dir.scale(1.0 - curl));
+                SpellFx.line(level, bone, palm.subtract(up.scale(0.9)).subtract(dir.scale(0.5)), palm, 0.1);
+                for (int f = -2; f <= 2; f++) {
+                    boolean thumb = f == -2;
+                    Vec3 knuckle = palm.add(right.scale(f * 0.22)).add(up.scale(thumb ? 0.0 : 0.3));
+                    Vec3 tip = knuckle.add(right.scale(thumb ? -0.3 : f * 0.08))
+                            .add(up.scale(thumb ? 0.25 : 0.55 - curl * 0.5))
+                            .add(dir.scale(0.15 + curl));
+                    SpellFx.line(level, bone, palm, knuckle, 0.1);
+                    SpellFx.line(level, bone, knuckle, tip, 0.08);
+                    SpellFx.point(level, ParticleTypes.SOUL_FIRE_FLAME, tip);
+                }
+            });
+        }
+        sound(level, target, SoundEvents.SKELETON_AMBIENT, 1.0F, 0.6F);
+    }
+
+    public static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch);
     }
 }

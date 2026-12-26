@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public record CastSpellPacket(String spellId, int level, String choice) implements CustomPacketPayload {
+public record CastSpellPacket(String spellId, int level, String choice, boolean quick) implements CustomPacketPayload {
 
     public static final Type<CastSpellPacket> TYPE =
             new Type<>(ResourceLocation.parse("dnd:cast_spell"));
@@ -30,21 +30,21 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
                     ByteBufCodecs.STRING_UTF8, CastSpellPacket::spellId,
                     ByteBufCodecs.INT,         CastSpellPacket::level,
                     ByteBufCodecs.STRING_UTF8, CastSpellPacket::choice,
+                    ByteBufCodecs.BOOL,        CastSpellPacket::quick,
                     CastSpellPacket::new
             );
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void send(String spell, int grade) {
-        send(spell, grade, "");
-    }
-
     public static void send(String spell, int grade, String choice) {
-        ClientPacketDistributor.sendToServer(new CastSpellPacket(spell, grade, choice));
+        ClientPacketDistributor.sendToServer(new CastSpellPacket(spell, grade, choice, false));
     }
 
-    /** Server-side handler */
+    public static void sendQuick(String spell, int grade, String choice) {
+        ClientPacketDistributor.sendToServer(new CastSpellPacket(spell, grade, choice, true));
+    }
+
     public static void handle(CastSpellPacket pkt, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
@@ -53,47 +53,23 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
             DndModVariables.PlayerVariables vars = player.getData(DndModVariables.PLAYER_VARIABLES);
             int level = pkt.level();
 
-            // 1. Validierung: Ist der Zauber vorbereitet?
             String prepared = level == 0 ? vars.PreparedCantrips : levelVar(vars, level);
             if (prepared == null || !prepared.contains(pkt.spellId())) return;
 
-            // 2. Psionic Sorcery pays Sorcery Points instead of a slot; cantrips are free
+            // A new cast replaces one that is still being aimed
+            if (vars.TargetingMode) SpellCasterHelper.resetTargeting(player);
+
             boolean psionic = level > 0 && AbilityUtils.hasAbility(player, Ability.PSIONIC_SORCERY)
                     && AbilityDataUtils.getBool(vars, "PSIONIC_SORCERY_on")
                     && SubclassSpellRegistry.isAlwaysPrepared(vars, pkt.spellId());
-            if (psionic && !player.isCreative()) {
-                if (!ResourceManager.spend(player, ResourceManager.ResourcePool.SORCERY_POINTS, level)) {
-                    player.displayClientMessage(Component.literal("§cNot enough Sorcery Points!"), true);
-                    return;
-                }
-            } else if (level > 0 && !player.isCreative()) {
-                String slots = vars.Spellslots != null ? vars.Spellslots.replace("\"", "") : "000000000";
-                int slotIndex = level - 1;
-                int slotCount = slots.length() > slotIndex ? slots.charAt(slotIndex) - '0' : 0;
-                if (slotCount < 1) {
-                    player.displayClientMessage(Component.literal("§cNo Grade " + level + " spell slots left!"), true);
-                    return;
-                }
-                char[] arr = slots.toCharArray();
+            if (!SpellCost.prepare(player, level, psionic)) return;
 
-                arr[slotIndex] = (char) ('0' + (slotCount - 1));
-                vars.Spellslots = new String(arr);
-                vars.markSyncDirty();
-            }
-
-            // Store the validated spell option for the cast methods to read
             String choice = SpellChoices.resolve(pkt.spellId(), pkt.choice());
             if (choice.isEmpty()) GeneralDataUtils.remove(vars, SpellChoices.DATA_KEY);
             else GeneralDataUtils.set(vars, SpellChoices.DATA_KEY, choice);
             vars.markSyncDirty();
 
-            // 3. Ausführung - erst NACH erfolgreicher Validierung
-            boolean tides = WildMagic.consumeTides(player, level);
-            SpellRegistry.start(player, pkt.spellId());
-            WildMagic.onSpellCast(player, level, tides);
-
-            // Targeting spells finish on click; their metamagic flags are cleared in resetTargeting
-            if (!vars.TargetingMode) SpellCasterHelper.clearRemainingMetamagicFlags(player);
+            SpellRegistry.start(player, pkt.spellId(), pkt.quick());
         });
     }
 
