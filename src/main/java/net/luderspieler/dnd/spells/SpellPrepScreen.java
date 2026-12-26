@@ -173,7 +173,7 @@ public class SpellPrepScreen extends Screen {
 
             String spell = available.get(idx);
             boolean inPrep = prepared.contains(spell);
-            boolean isFinished = SpellCasters.FINISHED_SPELLS.contains(spell);
+            boolean isFinished = SpellRegistry.isImplemented(spell);
             boolean canAdd = !inPrep && canPrepareMore(selectedGrade, prepared.size());
 
             int rowY = ly + 10 + i * ROW_H;
@@ -215,7 +215,7 @@ public class SpellPrepScreen extends Screen {
             if (idx >= prepared.size()) break;
 
             String spell = prepared.get(idx);
-            boolean isFinished = SpellCasters.FINISHED_SPELLS.contains(spell);
+            boolean isFinished = SpellRegistry.isImplemented(spell);
 
             int rowY = ry + 10 + i * ROW_H;
             boolean hov = mouseX >= rx + 2 && mouseX < rx + PANEL_W - 2

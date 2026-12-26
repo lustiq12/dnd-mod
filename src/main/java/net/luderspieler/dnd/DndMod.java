@@ -23,7 +23,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 
-import net.luderspieler.dnd.spells.SpellEvents;
 import net.luderspieler.dnd.spells.BlockUpdater;
 import net.luderspieler.dnd.rests.SleepingIntereferer;
 import net.luderspieler.dnd.resources.ResourceHudOverlay;
@@ -83,7 +82,6 @@ public class DndMod {
 		NeoForge.EVENT_BUS.register(new RingHelper());
 		NeoForge.EVENT_BUS.register(new AbilityPassiveTriggers());
 		NeoForge.EVENT_BUS.register(new SleepingIntereferer());
-		NeoForge.EVENT_BUS.register(new SpellEvents());
 		NeoForge.EVENT_BUS.register(new BlockUpdater());
 		NeoForge.EVENT_BUS.register(new AbilityMethods_SelfTriggered());
 		NeoForge.EVENT_BUS.register(new ResourceHudOverlay());

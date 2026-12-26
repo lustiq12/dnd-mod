@@ -89,9 +89,7 @@ public record CastSpellPacket(String spellId, int level, String choice) implemen
 
             // 3. Ausführung - erst NACH erfolgreicher Validierung
             boolean tides = WildMagic.consumeTides(player, level);
-            Vec3 origin = player.position();
-            CastSpellProcedure.execute(player, pkt.spellId(), level);
-            if (!vars.TargetingMode) SpellVisuals.onSelfCast(player, pkt.spellId(), origin);
+            SpellRegistry.start(player, pkt.spellId());
             WildMagic.onSpellCast(player, level, tides);
 
             // Targeting spells finish on click; their metamagic flags are cleared in resetTargeting

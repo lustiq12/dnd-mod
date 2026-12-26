@@ -39,7 +39,7 @@ public final class SpellVisuals {
 
         if ("LIGHTNING_BOLT".equals(spell)) {
             Vec3 end = hand.add(caster.getViewVector(1.0F).scale(30));
-            ParticleOptions spark = element(caster, "LIGHTNING");
+            ParticleOptions spark = ParticleTypes.ELECTRIC_SPARK;
             SpellFx.lightning(level, spark, hand, end);
             SpellFx.lightning(level, SpellFx.dust(ARCANE, 1.2F), hand, end);
             SpellFx.ring(level, ParticleTypes.ELECTRIC_SPARK, caster.position().add(0, 0.1, 0), 1.2, 30);
@@ -95,21 +95,6 @@ public final class SpellVisuals {
                 SpellFx.later(16, () -> SpellFx.burst(level, ParticleTypes.WAX_OFF, center, 25, 1.0));
                 sound(level, center, SoundEvents.AMETHYST_BLOCK_CHIME, 1.5F, 0.8F);
             }
-            case "INFLICT_WOUNDS" -> {
-                SpellFx.helix(level, SpellFx.dust(BLACK, 1.4F), hand, center, 0.3, 3, 3);
-                SpellFx.sphere(level, SpellFx.dust(PURPLE, 1.2F), center, 1.0, 50);
-                SpellFx.later(5, () -> SpellFx.burst(level, ParticleTypes.LARGE_SMOKE, center, 30, 0.15));
-                sound(level, center, SoundEvents.ELDER_GUARDIAN_CURSE, 0.6F, 1.6F);
-            }
-            case "BLIGHT" -> {
-                SpellFx.rune(level, SpellFx.dust(WITHER, 1.3F), feet.add(0, 0.1, 0), width + 1.0);
-                SpellFx.spiral(level, SpellFx.dust(WITHER, 1.6F), feet, width + 0.3, height + 0.5, 4, 18);
-                // Life flows out of the target back towards the caster
-                SpellFx.later(10, () -> SpellFx.travel(center, hand, 12,
-                        pos -> level.sendParticles(ParticleTypes.SOUL, pos.x, pos.y, pos.z, 3, 0.15, 0.15, 0.15, 0.01)));
-                sound(level, center, SoundEvents.ELDER_GUARDIAN_CURSE, 0.8F, 0.7F);
-            }
-            case "CHILL_TOUCH" -> skeletalHand(level, caster, center);
             case "HOLD_PERSON" -> {
                 for (int i = 0; i < 4; i++) {
                     double y = height * (i + 0.5) / 4;
@@ -127,81 +112,6 @@ public final class SpellVisuals {
                 SpellFx.later(6, () -> SpellFx.rune(level, SpellFx.dust(BLACK, 1.0F), feet.add(0, height + 0.5, 0), 0.7));
                 SpellFx.spiral(level, ParticleTypes.WITCH, feet, width + 0.2, height, 2, 20);
                 sound(level, center, SoundEvents.ELDER_GUARDIAN_CURSE, 0.7F, 1.2F);
-            }
-            case "MIND_SPIKE" -> {
-                for (int i = 0; i < 6; i++) {
-                    double a = Math.PI * 2 * i / 6;
-                    Vec3 from = head.add(Math.cos(a) * 2, 0.8, Math.sin(a) * 2);
-                    SpellFx.travel(from, head, 7, pos -> SpellFx.point(level, SpellFx.dust(PURPLE, 1.3F), pos));
-                }
-                SpellFx.later(7, () -> SpellFx.burst(level, ParticleTypes.WITCH, head, 30, 0.3));
-                sound(level, head, SoundEvents.EVOKER_CAST_SPELL, 1.0F, 1.6F);
-            }
-            case "SHOCKING_GRASP" -> {
-                ParticleOptions spark = element(caster, "LIGHTNING");
-                SpellFx.lightning(level, spark, hand, center);
-                for (int i = 0; i < 4; i++) {
-                    Vec3 end = center.add((level.random.nextDouble() - 0.5) * 2.5,
-                            (level.random.nextDouble() - 0.5) * 2.0, (level.random.nextDouble() - 0.5) * 2.5);
-                    SpellFx.lightning(level, spark, center, end);
-                }
-            }
-            case "POISON_SPRAY" -> {
-                ParticleOptions cloud = element(caster, "POISON");
-                for (int i = 0; i < 6; i++) {
-                    Vec3 spread = center.add((level.random.nextDouble() - 0.5) * 1.5,
-                            (level.random.nextDouble() - 0.5), (level.random.nextDouble() - 0.5) * 1.5);
-                    SpellFx.travel(hand, spread, 8, pos ->
-                            level.sendParticles(cloud, pos.x, pos.y, pos.z, 4, 0.15, 0.15, 0.15, 0));
-                }
-                SpellFx.later(8, () -> level.sendParticles(SpellFx.dust(TOXIC, 2.5F),
-                        center.x, center.y, center.z, 60, 0.6, 0.5, 0.6, 0));
-                sound(level, center, SoundEvents.FIRE_EXTINGUISH, 0.8F, 1.3F);
-            }
-            case "MAGIC_MISSILE" -> {
-                Vec3 side = caster.getViewVector(1.0F).cross(new Vec3(0, 1, 0)).normalize();
-                for (int i = -1; i <= 1; i++) {
-                    Vec3 bend = side.scale(i * 2.5).add(0, i == 0 ? 2.0 : 0.6, 0);
-                    int delay = (i + 1) * 3;
-                    SpellFx.later(delay, () -> {
-                        arc(level, SpellFx.dust(ARCANE, 1.4F), hand, center, bend, 10);
-                        sound(level, hand, SoundEvents.ILLUSIONER_CAST_SPELL, 0.8F, 1.8F);
-                    });
-                    SpellFx.later(delay + 10, () -> SpellFx.burst(level, ParticleTypes.END_ROD, center, 10, 0.15));
-                }
-            }
-            case "CHROMATIC_ORB" -> {
-                ParticleOptions orb = element(caster, SpellChoices.getActive(caster));
-                SpellFx.travel(hand, center, 8, pos -> {
-                    SpellFx.sphere(level, orb, pos, 0.35, 18);
-                    SpellFx.point(level, ParticleTypes.END_ROD, pos);
-                });
-                SpellFx.later(8, () -> {
-                    SpellFx.sphere(level, orb, center, 1.2, 60);
-                    SpellFx.burst(level, orb, center, 30, 0.4);
-                    sound(level, center, SoundEvents.GLASS_BREAK, 1.0F, 1.4F);
-                });
-            }
-            case "SCORCHING_RAY" -> {
-                ParticleOptions fire = element(caster, "FIRE");
-                for (int i = 0; i < 3; i++) {
-                    double offset = (i - 1) * 0.35;
-                    SpellFx.later(i * 4, () -> {
-                        SpellFx.helix(level, fire, hand, center.add(0, offset, 0), 0.12, 4, 2);
-                        SpellFx.burst(level, ParticleTypes.LAVA, center.add(0, offset, 0), 6, 0.1);
-                        sound(level, hand, SoundEvents.FIRECHARGE_USE, 1.0F, 1.3F);
-                    });
-                }
-            }
-            case "DISINTEGRATE" -> {
-                SpellFx.helix(level, SpellFx.dust(GREEN, 1.5F), hand, center, 0.25, 5, 3);
-                SpellFx.line(level, ParticleTypes.END_ROD, hand, center, 0.2);
-                for (int i = 0; i < 10; i++) {
-                    double y = i * height / 10;
-                    SpellFx.later(i, () -> level.sendParticles(SpellFx.dust(0x555555, 1.8F),
-                            feet.x, feet.y + y, feet.z, 20, width / 2, 0.1, width / 2, 0));
-                }
-                sound(level, center, SoundEvents.WARDEN_SONIC_BOOM, 0.8F, 1.6F);
             }
             case "POWER_WORD_KILL" -> {
                 if (target.getHealth() > 200.0F) return;
@@ -353,80 +263,9 @@ public final class SpellVisuals {
         }
     }
 
-    // Projectiles
-
-    public static void projectileTrail(Entity projectile, String spell) {
-        if (!(projectile.level() instanceof ServerLevel level)) return;
-        Vec3 now = projectile.position();
-        Vec3 before = now.subtract(projectile.getDeltaMovement());
-
-        switch (spell) {
-            case "FIREBALL" -> {
-                SpellFx.helix(level, ParticleTypes.FLAME, before, now, 0.6, 1.5, 3);
-                SpellFx.line(level, ParticleTypes.LARGE_SMOKE, before, now, 0.8);
-                level.sendParticles(ParticleTypes.LAVA, now.x, now.y, now.z, 3, 0.2, 0.2, 0.2, 0);
-            }
-            case "FIRE_BOLT" -> {
-                SpellFx.line(level, ParticleTypes.FLAME, before, now, 0.25);
-                SpellFx.line(level, SpellFx.dust(0xFF8C1A, 1.0F), before, now, 0.5);
-            }
-            case "RAY_OF_FROST" -> {
-                SpellFx.helix(level, SpellFx.dust(ICE, 0.8F), before, now, 0.25, 1.5, 2);
-                SpellFx.line(level, ParticleTypes.SNOWFLAKE, before, now, 0.4);
-            }
-            default -> { }
-        }
-    }
-
-    public static void impact(Level world, String spell, Vec3 pos) {
-        if (!(world instanceof ServerLevel level)) return;
-        switch (spell) {
-            case "FIREBALL" -> {
-                for (int i = 1; i <= 6; i++) {
-                    double radius = i;
-                    SpellFx.later(i - 1, () -> SpellFx.sphere(level, ParticleTypes.FLAME, pos, radius, (int) (radius * 35)));
-                }
-                SpellFx.burst(level, ParticleTypes.LAVA, pos, 40, 0.5);
-                SpellFx.later(6, () -> level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y, pos.z, 150, 3, 2, 3, 0.02));
-            }
-            case "FIRE_BOLT" -> {
-                SpellFx.burst(level, ParticleTypes.FLAME, pos, 30, 0.2);
-                SpellFx.burst(level, ParticleTypes.LAVA, pos, 6, 0.1);
-                sound(level, pos, SoundEvents.FIRECHARGE_USE, 0.8F, 1.6F);
-            }
-            case "RAY_OF_FROST" -> {
-                for (int i = 0; i < 8; i++) {
-                    Vec3 tip = pos.add((level.random.nextDouble() - 0.5) * 2,
-                            level.random.nextDouble() * 1.5, (level.random.nextDouble() - 0.5) * 2);
-                    SpellFx.line(level, SpellFx.dust(ICE, 1.0F), pos, tip, 0.15);
-                }
-                SpellFx.burst(level, ParticleTypes.SNOWFLAKE, pos, 30, 0.15);
-                sound(level, pos, SoundEvents.GLASS_BREAK, 0.8F, 1.6F);
-            }
-            default -> { }
-        }
-    }
-
     // Shapes
 
-    private static ParticleOptions element(ServerPlayer caster, String base) {
-        var vars = caster.getData(DndModVariables.PLAYER_VARIABLES);
-        String type = base;
-        if (AbilityDataUtils.getBool(vars, "TRANSMUTED_SPELL_active")) {
-            type = AbilityDataUtils.get(vars, "TRANSMUTED_TYPE", base);
-        }
-        return switch (type) {
-            case "ACID" -> ParticleTypes.ITEM_SLIME;
-            case "COLD" -> ParticleTypes.SNOWFLAKE;
-            case "FIRE" -> ParticleTypes.FLAME;
-            case "LIGHTNING" -> ParticleTypes.ELECTRIC_SPARK;
-            case "POISON" -> SpellFx.dust(TOXIC, 1.4F);
-            case "THUNDER" -> ParticleTypes.CLOUD;
-            default -> ParticleTypes.CRIT;
-        };
-    }
-
-    private static void arc(ServerLevel level, ParticleOptions p, Vec3 from, Vec3 to, Vec3 bend, int ticks) {
+    static void arc(ServerLevel level, ParticleOptions p, Vec3 from, Vec3 to, Vec3 bend, int ticks) {
         Vec3 control = from.add(to).scale(0.5).add(bend);
         for (int t = 0; t < ticks; t++) {
             int step = t;
@@ -444,7 +283,7 @@ public final class SpellVisuals {
     }
 
     /** Ghostly hand that reaches out of the caster and closes on the target. */
-    private static void skeletalHand(ServerLevel level, ServerPlayer caster, Vec3 target) {
+    static void skeletalHand(ServerLevel level, ServerPlayer caster, Vec3 target) {
         Vec3 dir = caster.getViewVector(1.0F).normalize();
         Vec3 right = dir.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(dir).normalize();

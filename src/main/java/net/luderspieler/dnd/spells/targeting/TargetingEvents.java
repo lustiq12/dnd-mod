@@ -4,6 +4,7 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.AbilityMethods_PlayerTrig
 import net.luderspieler.dnd.network.AirClickPacket;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.spells.SpellCasters;
+import net.luderspieler.dnd.spells.SpellRegistry;
 import net.luderspieler.dnd.spells.SpellVisuals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -165,55 +166,16 @@ public class TargetingEvents {
     }
 
     private static void castSelectedSpell(ServerPlayer player, DndModVariables.PlayerVariables vars, LivingEntity target) {
-        SpellVisuals.onCast(player, vars.TargetingSpell, target);
         switch (vars.TargetingSpell) {
-            case "FIREBALL" -> SpellCasters.castFireball(player, vars.TargetingRange);
-            case "FIRE_BOLT" -> SpellCasters.castFireBolt(player, vars.TargetingRange);
-            case "CURE_WOUNDS" -> SpellCasters.castCureWounds(player, target);
-            case "HEALING_WORD" -> SpellCasters.castHealingWord(player, target);
-            case "RESTORATION" -> SpellCasters.castRestoration(player, target);
-            case "AID" -> SpellCasters.castAid(player, target);
-            case "INFLICT_WOUNDS" -> SpellCasters.castInflictWounds(player, target);
-            case "BLIGHT" -> SpellCasters.castBlight(player, target);
-            case "HOLD_PERSON" -> SpellCasters.castHoldPerson(player, target);
-            case "BESTOW_CURSE" -> SpellCasters.castBestowCurse(player, target);
-            case "FEATHER_FALL" -> SpellCasters.castFeatherFall(player, target);
-            case "MIND_SPIKE" -> SpellCasters.castMindSpike(player, target);
-            case "CHILL_TOUCH" -> SpellCasters.castChillTouch(player, target);
-            case "WATER_BREATHING" -> SpellCasters.castWaterBreathing(player, target);
-            case "GREATER_INVISIBILITY" -> SpellCasters.castGreaterInvisibility(player, target);
-            case "LEVITATE" -> SpellCasters.castLevitate(player, target);
-            case "RAY_OF_FROST" -> SpellCasters.castRayOfFrost(player, vars.TargetingRange);
-            case "LIGHTNING_BOLT" -> SpellCasters.castLightningBolt(player);
-            case "HEAL" -> SpellCasters.castHeal(player, target);
-            case "THORN_WHIP" -> SpellCasters.castThornWhip(player, target);
-            case "SORCEROUS_BURST" -> SpellCasters.castSorcerousBurst(player, vars.TargetingRange);
-            case "SHOCKING_GRASP" -> SpellCasters.castShockingGrasp(player, target);
-            case "POISON_SPRAY" -> SpellCasters.castPoisonSpray(player, target);
-            case "MAGIC_MISSILE" -> SpellCasters.castMagicMissile(player, target);
-            case "CHROMATIC_ORB" -> SpellCasters.castChromaticOrb(player, target);
-            case "SCORCHING_RAY" -> SpellCasters.castScorchingRay(player, target);
-            case "INVISIBILITY" -> SpellCasters.castInvisibility(player, target);
-            case "HASTE" -> SpellCasters.castHaste(player, target);
-            case "FLY" -> SpellCasters.castFly(player, target);
-            case "SLOW" -> SpellCasters.castSlow(player, target);
-            case "TELEKINESIS" -> SpellCasters.castTelekinesis(player, target);
-            case "CHAIN_LIGHTNING" -> SpellCasters.castChainLightning(player, target);
-            case "DISINTEGRATE" -> SpellCasters.castDisintegrate(player, target);
-            case "POWER_WORD_KILL" -> SpellCasters.castPowerWordKill(player, target);
+            // Abilities that use the targeting system
             case "RESTORE_BALANCE" -> AbilityMethods_PlayerTriggered.resolveRestoreBalance(player, target);
             case "BASTION_OF_LAW" -> AbilityMethods_PlayerTriggered.resolveBastionOfLaw(player, target);
+            default -> SpellRegistry.castAtTarget(player, vars.TargetingSpell, target, vars.TargetingRange);
         }
     }
 
     private static void castBlockSpell(ServerPlayer player, String spell, BlockPos clicked, BlockPos adjacent) {
-        SpellVisuals.onBlockCast(player, spell, adjacent);
-        switch (spell) {
-            case "LIGHT" -> SpellCasters.castLight(player, clicked, adjacent);
-            case "ICE_STORM" -> SpellCasters.castIceStorm(player, adjacent);
-            case "WALL_OF_FIRE" -> SpellCasters.castWallOfFire(player, adjacent);
-            case "METEOR_SWARM" -> SpellCasters.castMeteorSwarm(player, adjacent);
-        }
+        SpellRegistry.castAtBlock(player, spell, clicked, adjacent);
     }
 
     public static void sendCastMessage(ServerPlayer player, String spellName, List<Entity> targets) {

@@ -16,6 +16,7 @@ import net.luderspieler.dnd.character.AbilitysAndFeats.management.Ability;
 import net.luderspieler.dnd.Utils.AbilityUtils;
 import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.spells.SpellCasters;
+import net.luderspieler.dnd.spells.SpellRegistry;
 import net.luderspieler.dnd.spells.Spells;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -466,15 +467,12 @@ public class DndCommand {
         // ── Wildcard: add/force-add all finished spells ──
         if (spellName.trim().equals("*") && (action.equals("learn") || action.equals("force"))) {
             int count = 0;
-            for (String s : SpellCasters.FINISHED_SPELLS) {
+            for (Enum<?> spellEnum : classDef.getSpellList()) {
+                String s = spellEnum.name();
+                if (!SpellRegistry.isImplemented(s)) continue;
+
                 int g = classDef.getGradeOfSpell(s);
                 if (g == -1) continue;
-
-                if (action.equals("learn")) {
-                    boolean isInList = classDef.getSpellList().stream()
-                            .anyMatch(e -> e.name().equalsIgnoreCase(s));
-                    if (!isInList) continue;
-                }
 
                 String current = getListByGrade(vars, g);
                 if (Arrays.asList(current.split(",")).contains(s)) continue;
@@ -489,6 +487,7 @@ public class DndCommand {
             source.sendSuccess(() -> Component.literal("§aAdded " + finalCount + " spells."), true);
             return count;
         }
+
 
         // ── Single spell ──
         final String spellId = spellName.toUpperCase().trim();
