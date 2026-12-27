@@ -78,10 +78,9 @@ public class QuickWheelClient {
         String ring = activeRing(mc);
         if (ring == null) return;
 
-        if (TargetingClient.latchAttack()) activate(mc, ring);
         event.setCanceled(true);
         event.setSwingHand(false);
-        activate(mc, ring);
+        if (TargetingClient.latchAttack()) activate(mc, ring);
     }
 
     private static void activate(Minecraft mc, String ring) {
@@ -93,16 +92,15 @@ public class QuickWheelClient {
         QuickWheelData.Slot slot = QuickWheelData.parse(spell ? vars.QuickSpells : vars.QuickAbilities)[spell ? spellIndex : abilityIndex];
         if (slot.isEmpty()) return;
 
-        CastSpellPacket.sendQuick(slot.id(), slot.grade(), slot.extra());
         if (spell) {
-            CastSpellPacket.send(slot.id(), slot.grade(), slot.extra());
-        } else {
-            try {
-                Ability ability = Ability.valueOf(slot.id());
-                if (KnockoutManager.isKnocked(mc.player) && !KnockoutManager.canUseWhileKnocked(ability)) return;
-                ActivateAbilityPacket.send(ability, slot.extra());
-            } catch (IllegalArgumentException ignored) {
-            }
+            CastSpellPacket.sendQuick(slot.id(), slot.grade(), slot.extra());
+            return;
+        }
+        try {
+            Ability ability = Ability.valueOf(slot.id());
+            if (KnockoutManager.isKnocked(mc.player) && !KnockoutManager.canUseWhileKnocked(ability)) return;
+            ActivateAbilityPacket.send(ability, slot.extra());
+        } catch (IllegalArgumentException ignored) {
         }
     }
 

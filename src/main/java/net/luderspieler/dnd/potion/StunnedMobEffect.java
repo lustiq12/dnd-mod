@@ -1,6 +1,7 @@
 package net.luderspieler.dnd.potion;
 
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.bus.api.SubscribeEvent;
 
@@ -28,6 +29,7 @@ public class StunnedMobEffect extends MobEffect {
 		this.addAttributeModifier(Attributes.MOVEMENT_SPEED, ResourceLocation.fromNamespaceAndPath(DndMod.MODID, "effect.stunned_0"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		this.addAttributeModifier(Attributes.JUMP_STRENGTH, ResourceLocation.fromNamespaceAndPath(DndMod.MODID, "effect.stunned_1"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		this.addAttributeModifier(Attributes.ATTACK_SPEED, ResourceLocation.fromNamespaceAndPath(DndMod.MODID, "effect.stunned_2"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+		this.addAttributeModifier(NeoForgeMod.SWIM_SPEED, ResourceLocation.fromNamespaceAndPath(DndMod.MODID, "effect.stunned_3"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 	}
 
 	@SubscribeEvent

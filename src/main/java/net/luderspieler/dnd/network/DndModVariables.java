@@ -124,6 +124,7 @@ public class DndModVariables {
 		clone.GeneralData = original.GeneralData;
 		clone.QuickSpells = original.QuickSpells;
 		clone.QuickAbilities = original.QuickAbilities;
+		clone.TutorialsSeen = original.TutorialsSeen;
 		if (!event.isWasDeath()) {
 			clone.FinishedCharacterCreation = original.FinishedCharacterCreation;
 			clone.TargetingRange = original.TargetingRange;
@@ -339,6 +340,7 @@ public class DndModVariables {
 		public String GeneralData = "\"\"";
 		public String QuickSpells = "\"\"";
 		public String QuickAbilities = "\"\"";
+		public String TutorialsSeen = "\"\"";
 
 		@Override
 		public void serialize(ValueOutput output) {
@@ -396,6 +398,7 @@ public class DndModVariables {
 			output.putString("GeneralData", GeneralData);
 			output.putString("QuickSpells", QuickSpells);
 			output.putString("QuickAbilities", QuickAbilities);
+			output.putString("TutorialsSeen", TutorialsSeen);
 		}
 
 		@Override
@@ -454,6 +457,7 @@ public class DndModVariables {
 			GeneralData = input.getStringOr("GeneralData", "");
 			QuickSpells = input.getStringOr("QuickSpells", "");
 			QuickAbilities = input.getStringOr("QuickAbilities", "");
+			TutorialsSeen = input.getStringOr("TutorialsSeen", "");
 		}
 
 		public void markSyncDirty() {

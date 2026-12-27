@@ -18,6 +18,7 @@ import net.luderspieler.dnd.network.DndModVariables;
 import net.luderspieler.dnd.spells.SpellCasters;
 import net.luderspieler.dnd.spells.SpellRegistry;
 import net.luderspieler.dnd.spells.Spells;
+import net.luderspieler.dnd.tutorial.InfoCommand;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -101,13 +102,13 @@ public class DndCommand {
 
 
         event.getDispatcher().register(Commands.literal("dnd")
-                .requires(s -> s.hasPermission(2))
-                .then(variableNode)
-                .then(abilitiesNode)
-                .then(updateNode)
-                .then(spellsNode)
-                .then(slotsNode)
-                .then(levelNode));
+                .then(variableNode.requires(s -> s.hasPermission(2)))
+                .then(abilitiesNode.requires(s -> s.hasPermission(2)))
+                .then(updateNode.requires(s -> s.hasPermission(2)))
+                .then(spellsNode.requires(s -> s.hasPermission(2)))
+                .then(slotsNode.requires(s -> s.hasPermission(2)))
+                .then(levelNode.requires(s -> s.hasPermission(2)))
+                .then(InfoCommand.node()));
     }
 
     // ════════════════════════════════════════════════════════════════════════════

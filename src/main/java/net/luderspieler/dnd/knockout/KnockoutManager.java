@@ -32,6 +32,12 @@ public final class KnockoutManager {
     private static final int HALF_HEAL_WISDOM = 16;
     private static final int FULL_HEAL_WISDOM = 20;
     private static final double REVIVE_RANGE_SQR = 12.25;
+    public static final int TICKS_PER_DAMAGE = 200;
+    private static final int IMMUNE_AFTER_KNOCK = 20;
+    private static final int IMMUNE_AFTER_HIT = 10;
+
+    private static final Map<UUID, Long> IMMUNE_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> MASSIVE_HIT = new HashMap<>();
 
     private record Session(UUID target, long startTick, int requiredTicks, int wisdom) {}
 
@@ -86,6 +92,8 @@ public final class KnockoutManager {
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
         AbilityDataUtils.set(vars, DATA_KEY, String.valueOf(player.level().getGameTime() + DEATH_TICKS));
         vars.markSyncDirty();
+
+        IMMUNE_UNTIL.put(player.getUUID(), player.level().getGameTime() + IMMUNE_AFTER_KNOCK);
 
         player.setHealth(KNOCK_HEALTH);
         player.clearFire();
@@ -204,5 +212,31 @@ public final class KnockoutManager {
         revive(target, health);
         reviver.displayClientMessage(Component.literal("§aYou revived " + target.getName().getString() + "."), true);
         target.displayClientMessage(Component.literal("§aYou were revived by " + reviver.getName().getString() + "."), false);
+    }
+
+    /** Remembers that the current hit kills outright. */
+    public static void markMassiveHit(ServerPlayer player) {
+        MASSIVE_HIT.put(player.getUUID(), player.level().getGameTime());
+    }
+
+    public static boolean isMassiveHit(ServerPlayer player) {
+        Long tick = MASSIVE_HIT.get(player.getUUID());
+        return tick != null && tick == player.level().getGameTime();
+    }
+
+    /** Damage does not lower health while unconscious, it shortens the time left. */
+    public static void hitWhileKnocked(ServerPlayer player, float damage) {
+        long now = player.level().getGameTime();
+        // Lava and fire try to hit every tick
+        if (damage <= 0 || now < IMMUNE_UNTIL.getOrDefault(player.getUUID(), 0L)) return;
+        IMMUNE_UNTIL.put(player.getUUID(), now + IMMUNE_AFTER_HIT);
+
+        long deadline = damage >= player.getMaxHealth()
+                ? now
+                : getDeadline(player) - (long) Math.ceil(damage * TICKS_PER_DAMAGE);
+
+        var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
+        AbilityDataUtils.set(vars, DATA_KEY, String.valueOf(Math.max(now, deadline)));
+        vars.markSyncDirty();
     }
 }

@@ -15,6 +15,7 @@ import net.luderspieler.dnd.rests.*;
 import net.luderspieler.dnd.spells.CastSpellPacket;
 import net.luderspieler.dnd.spells.PrepareSpellsPacket;
 import net.luderspieler.dnd.spells.targeting.TargetingInputPacket;
+import net.luderspieler.dnd.tutorial.ShowTutorialPacket;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -136,5 +137,10 @@ public class DndModNetworkRegistry {
                 EndNpcDialogPacket.TYPE,
                 EndNpcDialogPacket.CODEC,
                 EndNpcDialogPacket::handle);
+
+        reg.playToClient(
+                ShowTutorialPacket.TYPE,
+                ShowTutorialPacket.CODEC,
+                ShowTutorialPacket::handle);
     }
 }

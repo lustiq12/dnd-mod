@@ -40,6 +40,14 @@
         },
         "amount": -1.0,
         "operation": "ADD_MULTIPLIED_TOTAL"
+      },
+      {
+        "equipmentSlot": "any",
+        "attribute": {
+          "value": "SWIM_SPEED"
+        },
+        "amount": -1.0,
+        "operation": "ADD_MULTIPLIED_TOTAL"
       }
     ]
   }

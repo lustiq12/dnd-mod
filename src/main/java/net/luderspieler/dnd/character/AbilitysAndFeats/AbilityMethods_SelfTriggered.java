@@ -258,6 +258,7 @@ public class AbilityMethods_SelfTriggered {
     public void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (KnockoutManager.isKnocked(player)) return;
+        if (KnockoutManager.isMassiveHit(player)) return;
         // Void and /kill always kill
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         if (handleRelentlessRage(player, event)) return;

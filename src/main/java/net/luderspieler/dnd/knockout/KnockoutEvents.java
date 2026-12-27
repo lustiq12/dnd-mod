@@ -10,6 +10,7 @@ import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -18,8 +19,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber
 public class KnockoutEvents {
-
-    private static final float LETHAL_DAMAGE = 10000f;
 
     // Mobs must not pick an unconscious player as target
     @SubscribeEvent
@@ -39,6 +38,7 @@ public class KnockoutEvents {
             KnockoutManager.clearState(player);
             return;
         }
+        if (KnockoutManager.isMassiveHit(player)) return;
         // Void and /kill skip the knockout
         if (event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
 
@@ -46,21 +46,41 @@ public class KnockoutEvents {
         KnockoutManager.knock(player);
     }
 
-    // LOWEST so crit failures and resistances are applied before we decide if damage really lands
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer victim && KnockoutManager.isKnocked(victim)
-                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            if (KnockoutManager.inGrace(victim)) {
-                event.setCanceled(true);
-                return;
-            }
-            if (event.getAmount() > 0) event.setAmount(LETHAL_DAMAGE);
-        }
-
         if (event.getSource().getEntity() instanceof Player attacker && KnockoutManager.isKnocked(attacker)) {
             event.setCanceled(true);
+            return;
         }
+        if (event.getEntity() instanceof ServerPlayer victim && KnockoutManager.isKnocked(victim)
+                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            KnockoutManager.hitWhileKnocked(victim, event.getAmount());
+            event.setCanceled(true);
+        }
+    }
+
+    // Final damage after armor is only known here, the death event no longer has it
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamageApplied(LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || KnockoutManager.isKnocked(player)) return;
+        float overflow = event.getNewDamage() - player.getAbsorptionAmount() - player.getHealth();
+        if (overflow >= player.getMaxHealth()) KnockoutManager.markMassiveHit(player);
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        Player actor = event.getEntity();
+        if (KnockoutManager.isKnocked(actor)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!(actor instanceof ServerPlayer player) || !(event.getTarget() instanceof ServerPlayer target)
+                || !KnockoutManager.isKnocked(target)) return;
+
+        event.setCanceled(true);
+        if (player.isShiftKeyDown()) LootMenu.open(player, target);
+        else KnockoutManager.startRevive(player, target);
     }
 
     @SubscribeEvent
@@ -89,19 +109,6 @@ public class KnockoutEvents {
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         blockIfKnocked(event.getEntity(), event);
-    }
-
-    @SubscribeEvent
-    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        Player actor = event.getEntity();
-        if (KnockoutManager.isKnocked(actor)) {
-            event.setCanceled(true);
-            return;
-        }
-        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (actor instanceof ServerPlayer reviver && event.getTarget() instanceof ServerPlayer target) {
-            KnockoutManager.startRevive(reviver, target);
-        }
     }
 
     private static void blockIfKnocked(Player player, ICancellableEvent event) {
