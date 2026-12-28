@@ -111,6 +111,7 @@ public class QuickWheelClient {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null || mc.screen != null) return;
+        if (mc.options.hideGui)  return;
 
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
         if (!vars.FinishedCharacterCreation) return;

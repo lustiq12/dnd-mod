@@ -468,26 +468,36 @@ public class DndCommand {
         // ── Wildcard: add/force-add all finished spells ──
         if (spellName.trim().equals("*") && (action.equals("learn") || action.equals("force"))) {
             int count = 0;
-            for (Enum<?> spellEnum : classDef.getSpellList()) {
-                String s = spellEnum.name();
-                if (!SpellRegistry.isImplemented(s)) continue;
+            List<Class<? extends Enum<?>>> allGrades = List.of(
+                    Spells.Cantrip.class,
+                    Spells.Grade1.class, Spells.Grade2.class, Spells.Grade3.class,
+                    Spells.Grade4.class, Spells.Grade5.class, Spells.Grade6.class,
+                    Spells.Grade7.class, Spells.Grade8.class, Spells.Grade9.class
+            );
 
-                int g = classDef.getGradeOfSpell(s);
-                if (g == -1) continue;
+            for (Class<? extends Enum<?>> gradeEnum : allGrades) {
+                for (Enum<?> spellEnum : gradeEnum.getEnumConstants()) {
+                    String s = spellEnum.name();
+                    if (!SpellRegistry.isImplemented(s)) continue;
 
-                String current = getListByGrade(vars, g);
-                if (Arrays.asList(current.split(",")).contains(s)) continue;
-                if (action.equals("learn") && !classDef.canPrepareMore(current, (int) vars.PlayerLevel, g)) continue;
+                    int g = classDef.getGradeOfSpell(s);
+                    if (g == -1) continue;
 
-                String updated = (current.isEmpty() || current.equals("\"\"")) ? s : current + "," + s;
-                setListByGrade(vars, g, updated);
-                count++;
+                    String current = getListByGrade(vars, g);
+                    if (Arrays.asList(current.split(",")).contains(s)) continue;
+                    if (action.equals("learn") && !classDef.canPrepareMore(current, (int) vars.PlayerLevel, g)) continue;
+
+                    String updated = (current.isEmpty() || current.equals("\"\"")) ? s : current + "," + s;
+                    setListByGrade(vars, g, updated);
+                    count++;
+                }
             }
             vars.markSyncDirty();
             int finalCount = count;
             source.sendSuccess(() -> Component.literal("§aAdded " + finalCount + " spells."), true);
             return count;
         }
+
 
 
         // ── Single spell ──

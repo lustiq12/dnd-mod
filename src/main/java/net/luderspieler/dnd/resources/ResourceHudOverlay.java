@@ -46,6 +46,7 @@ public class ResourceHudOverlay {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
+        if (mc.options.hideGui)  return;
 
         Player player = mc.player;
         var vars = player.getData(DndModVariables.PLAYER_VARIABLES);
