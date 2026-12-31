@@ -27,6 +27,7 @@ import static net.luderspieler.dnd.spells.Spells.Grade3.*;
 import static net.luderspieler.dnd.spells.Spells.Grade4.*;
 import static net.luderspieler.dnd.spells.Spells.Grade5.*;
 import static net.luderspieler.dnd.spells.Spells.Grade6.*;
+import static net.luderspieler.dnd.spells.Spells.Grade7.*;
 import static net.luderspieler.dnd.spells.Spells.Grade9.*;
 
 /** One entry per implemented spell. Spells without an entry show up as unfinished. */
@@ -146,7 +147,21 @@ public final class SpellRegistry {
                     SpellFx.line(c.level(), ParticleTypes.END_ROD, c.hand(), center(c), 0.2);
                 })
                 .sound(SoundEvents.WARDEN_SONIC_BOOM, 0.8F, 1.6F));
+        entity(HARM, 18, SimpleDamage.flat("NECROTIC", 168.0F)
+                .fx((c, p) -> {
+                    SpellFx.spiral(c.level(), SpellFx.dust(0x5A4A32, 1.6F), c.target().position(), 1.0, 2.2, 3, 14);
+                    SpellFx.burst(c.level(), ParticleTypes.SOUL, center(c), 35, 0.2);
+                })
+                .sound(SoundEvents.ELDER_GUARDIAN_CURSE, 0.9F, 0.7F));
+        // Grade 7
+        entity(FINGER_OF_DEATH, 18, SimpleDamage.flat("NECROTIC", 172.0F)
+                .fx((c, p) -> {
+                    SpellFx.helix(c.level(), SpellFx.dust(0x2B0A3D, 1.5F), c.hand(), center(c), 0.2, 4, 2);
+                    SpellFx.burst(c.level(), ParticleTypes.SOUL, center(c), 45, 0.25);
+                })
+                .sound(SoundEvents.WARDEN_SONIC_BOOM, 0.8F, 1.2F));
 
+        // Grade 8
         // Grade 9
         block(METEOR_SWARM, 100, c -> SpellCasters.castMeteorSwarm(c.caster(), c.adjacent()));
         entity(POWER_WORD_KILL, 20, SpellCasters::castPowerWordKill);
